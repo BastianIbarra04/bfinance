@@ -71,16 +71,16 @@ export default function CategoriaRow({ c, onEditar }: {
         )}
       </div>
 
-      <div
-        className="relative z-10 bg-white px-4 py-3 flex items-center gap-3"
-        style={{
-          transform: `translateX(${offsetX}px)`,
-          transition: isDragging.current ? "none" : "transform 0.2s ease-out",
-        } as React.CSSProperties}
-        onTouchStart={onTouchStart}
-        onTouchMove={onTouchMove}
-        onTouchEnd={onTouchEnd}
-      >
+        <div
+          className="relative z-10 bg-white px-4 py-3 flex items-center gap-3"
+          style={{
+            transform: `translateX(${offsetX}px)`,
+            transition: isDragging.current ? "none" : "transform 0.2s ease-out",
+          } as React.CSSProperties}
+          onTouchStart={onTouchStart}
+          onTouchMove={onTouchMove}
+          onTouchEnd={onTouchEnd}
+        >
         {/* Icono */}
         <div className="w-11 h-11 rounded-xl bg-gray-100 flex items-center justify-center flex-shrink-0">
           <Tag className="w-5 h-5 text-gray-700" />

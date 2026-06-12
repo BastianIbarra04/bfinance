@@ -1,18 +1,18 @@
 "use client";
 import { useRef, useState } from "react";
-import { Tag, Wallet, Pencil, Trash2 } from "lucide-react";
-import { eliminarCategoria } from "@/app/actions/categorias";
-import { Landmark, DollarSign, Trash, Banknote, WalletCards } from "lucide-react";
+import { Trash2 } from "lucide-react";
+import { eliminarCuenta } from "@/app/actions/cuentas";
+import { DollarSign, WalletCards } from "lucide-react";
 
 type Cuenta = {
   id: string;
   nombre: string;
   saldoInicial: number;
   saldoActual: number;
-  tipo: string;
+  tipo: "DEBITO" | "CREDITO" | "PREPAGO" | "EFECTIVO";
 };
 
-export default function CuentaRow({ c, onEditar }: {
+export default function CuentaRow({ c }: {
   c: Cuenta;
   onEditar: (c: Cuenta) => void;
 }) {
@@ -48,7 +48,7 @@ export default function CuentaRow({ c, onEditar }: {
   async function confirmarEliminar() {
     setEliminando(true);
     setOffsetX(-400);
-    await eliminarCategoria(c.id);
+    await eliminarCuenta(c.id);
   }
 
   if (eliminando) return null;
@@ -76,10 +76,16 @@ export default function CuentaRow({ c, onEditar }: {
       {/* Tarjeta */}
 {/* Lista */}
         <div className="space-y-3">
-            <div
-            key={c.id}
-            className="bg-white rounded-2xl border border-gray-100 shadow-sm px-4 py-4 flex items-center gap-4"
-            >
+      <div
+        className="relative z-10 bg-white px-4 py-3 flex items-center gap-3"
+        style={{
+          transform: `translateX(${offsetX}px)`,
+          transition: isDragging.current ? "none" : "transform 0.2s ease-out",
+        } as React.CSSProperties}
+        onTouchStart={onTouchStart}
+        onTouchMove={onTouchMove}
+        onTouchEnd={onTouchEnd}
+      >
             {/* Icono */}
             <div className="w-12 h-12 rounded-2xl bg-gray-100 flex items-center justify-center">
                 <WalletCards className="w-5 h-5 text-gray-700" />

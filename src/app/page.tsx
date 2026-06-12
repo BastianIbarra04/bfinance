@@ -27,7 +27,7 @@ export default async function Home() {
     }),
   ]);
 
-  const saldoTotal = cuentas.reduce((acc, c) => acc + c.saldoActual, 0);
+  const saldoTotal = cuentas.reduce((acc, c) => acc + c.saldoInicial, 0);
 
   const ingresosMes = movimientosMes.filter(m => m.tipo === "INGRESO").reduce((acc, m) => acc + m.monto, 0);
   const gastosMes = movimientosMes.filter(m => m.tipo === "GASTO").reduce((acc, m) => acc + m.monto, 0);

@@ -1,18 +1,16 @@
 "use client";
 import { useState } from "react";
-import { agregarCuenta, editarCuenta, eliminarCuenta } from "@/app/actions/cuentas";
+import { agregarCuenta, editarCuenta } from "@/app/actions/cuentas";
 import {
-  Pencil,
-  Trash,
+
   Wallet,
   Landmark,
   Plus,
   X,
-  DollarSign,
 } from "lucide-react";
 import CuentaRow from "./CuentasRow";
 
-type Cuenta = { id: string; nombre: string; saldoActual: number };
+type Cuenta = { id: string; nombre: string; saldoInicial: number, saldoActual: number, tipo: "DEBITO" | "CREDITO" | "PREPAGO" | "EFECTIVO" };
 
 export default function CuentasList({ cuentas, saldoTotal }: {
   cuentas: Cuenta[];
@@ -120,7 +118,7 @@ export default function CuentasList({ cuentas, saldoTotal }: {
                 <Wallet className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400" />
 
                 <input
-                name="saldo"
+                name="saldoInicial"
                 type="number"
                 placeholder="0"
                 className="w-full pl-10 pr-3 py-2.5 border border-gray-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-gray-900/10"
