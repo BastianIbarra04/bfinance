@@ -1,5 +1,5 @@
 "use client";
-import { useRef, useState, useEffect } from "react";
+import { useRef, useState } from "react";
 import { ArrowUpRight, ArrowDownLeft, Receipt, Trash2 } from "lucide-react";
 import { eliminarMovimiento } from "@/app/actions/movimientos";
 

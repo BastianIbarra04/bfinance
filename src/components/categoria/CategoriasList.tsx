@@ -14,6 +14,13 @@ type Categoria = {
 export default function CategoriasList({ categorias }: { categorias: Categoria[] }) {
   const [openAdd, setOpenAdd] = useState(false);
   const [categoriaEditando, setCategoriaEditando] = useState<Categoria | null>(null);
+  const [expandGastos, setExpandGastos] = useState(true);
+  const [expandIngresos, setExpandIngresos] = useState(true);
+
+  const gastos = categorias.filter(c => c.tipo === "GASTO");
+  const ingresos = categorias.filter(c => c.tipo === "INGRESO");
+
+  console.log("Categorías recibidas:", categorias);
 
   return (
     <>
@@ -35,10 +42,64 @@ export default function CategoriasList({ categorias }: { categorias: Categoria[]
             <p className="text-sm text-gray-500">Sin categorías aún</p>
           </div>
         )}
-        {categorias.map((c) => (
-          <CategoriaRow key={c.id} c={c} onEditar={setCategoriaEditando} />
-        ))}
+
+        {/* Gastos */}
+        {gastos.length > 0 && (
+          <div className="bg-white rounded-2xl overflow-hidden  border border-gray-100 shadow-sm">
+            <button
+              onClick={() => setExpandGastos(!expandGastos)}
+              className="w-full flex items-center justify-between px-4 py-3">
+              <div className="flex items-center gap-2">
+                <span className="w-2 h-2 rounded-full bg-red-400" />
+                <p className="text-sm font-semibold text-gray-700">Gastos</p>
+                <span className="text-xs text-gray-400 bg-gray-100 px-2 py-0.5 rounded-full">{gastos.length}</span>
+              </div>
+              <span className={`text-gray-400 transition-transform duration-200 ${expandGastos ? "rotate-180" : ""}`}>
+                ↓
+              </span>
+            </button>
+            {expandGastos && (
+              <div className="border-t border-gray-50 divide-y divide-gray-50">
+                {gastos.map((c) => (
+                  <CategoriaRow key={c.id} c={c} onEditar={setCategoriaEditando} />
+                ))}
+              </div>
+            )}
+          </div>
+        )}
+
+        {/* Ingresos */}
+        {ingresos.length > 0 && (
+          <div className="bg-white rounded-2xl overflow-hidden border border-gray-100 shadow-sm">
+            <button
+              onClick={() => setExpandIngresos(!expandIngresos)}
+              className="w-full flex items-center justify-between px-4 py-3">
+              <div className="flex items-center gap-2">
+                <span className="w-2 h-2 rounded-full bg-green-400" />
+                <p className="text-sm font-semibold text-gray-700">Ingresos</p>
+                <span className="text-xs text-gray-400 bg-gray-100 px-2 py-0.5 rounded-full">{ingresos.length}</span>
+              </div>
+              <span className={`text-gray-400 transition-transform duration-200 ${expandIngresos ? "rotate-180" : ""}`}>
+                ↓
+              </span>
+            </button>
+            {expandIngresos && (
+              <div className="border-t border-gray-50 divide-y divide-gray-50">
+                {ingresos.map((c) => (
+                  <CategoriaRow key={c.id} c={c} onEditar={setCategoriaEditando} />
+                ))}
+              </div>
+            )}
+          </div>
+        )}
+
+        {categorias.map(c => c.id).length > 0 && (
+          <p className="text-xs text-gray-500 text-center mt-2">
+            {categorias.length} {categorias.length === 1 ? "categoría" : "categorías"} en total
+          </p>
+        )}
       </div>
+
 
       {/* Modal agregar */}
       {openAdd && (
@@ -69,9 +130,16 @@ export default function CategoriasList({ categorias }: { categorias: Categoria[]
                   <label className="text-xs font-medium text-gray-500">Límite mensual</label>
                   <div className="relative mt-1">
                     <Wallet className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400" />
-                    <input name="saldo" type="number" placeholder="0"
+                    <input name="limiteMensual" type="number" placeholder="0"
                       className="w-full pl-10 pr-3 py-2.5 border border-gray-200 rounded-xl text-sm" />
                   </div>
+                </div>
+                <div>
+                    <label className="text-xs font-medium text-gray-500">Tipo</label>
+                    <select name="tipo" className="w-full pl-3 pr-10 py-2.5 border border-gray-200 rounded-xl text-sm">
+                      <option value="INGRESO">Ingreso</option>
+                      <option value="GASTO">Gasto</option>
+                    </select>
                 </div>
               </div>
               <button type="submit"
@@ -110,7 +178,7 @@ export default function CategoriasList({ categorias }: { categorias: Categoria[]
                   <label className="text-xs font-medium text-gray-500">Límite mensual</label>
                   <div className="relative mt-1">
                     <Wallet className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400" />
-                    <input name="saldo" type="number" defaultValue={categoriaEditando.limiteMensual ?? 0}
+                    <input name="limiteMensual" type="number" defaultValue={categoriaEditando.limiteMensual ?? 0}
                       className="w-full pl-10 pr-3 py-2.5 border border-gray-200 rounded-xl text-sm" />
                   </div>
                 </div>

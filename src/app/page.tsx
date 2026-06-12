@@ -3,6 +3,7 @@ import Link from "next/link";
 import Saludo from "@/components/Saludo";
 import GraficoGastos from "@/components/GraficoGastos";
 
+
 export default async function Home() {
   const ahora = new Date();
   const inicioMes = new Date(ahora.getFullYear(), ahora.getMonth(), 1);
@@ -64,7 +65,6 @@ export default async function Home() {
       <div className="flex justify-between items-center">
         <div>
           <Saludo />
-
         </div>
       </div>
 

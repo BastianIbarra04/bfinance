@@ -5,13 +5,15 @@ import { revalidatePath } from "next/cache";
 export async function agregarCuenta(fd: FormData) {
   const nombre = fd.get("nombre") as string;
   const saldo = parseFloat(fd.get("saldo") as string) || 0;
+  const tipo = fd.get("tipo") as string;
 
   await prisma.cuenta.create({
-    data: { nombre, saldoActual: saldo },
+    data: { nombre, saldoInicial: saldo, tipo },
   });
 
   revalidatePath("/cuentas");
 }
+
 
 export async function editarCuenta(fd: FormData) {
   const id = fd.get("id") as string;

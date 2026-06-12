@@ -1,18 +1,20 @@
 "use client";
-import { useRef, useState, useEffect } from "react";
+import { useRef, useState } from "react";
 import { Tag, Wallet, Pencil, Trash2 } from "lucide-react";
 import { eliminarCategoria } from "@/app/actions/categorias";
+import { Landmark, DollarSign, Trash, Banknote, WalletCards } from "lucide-react";
 
-type Categoria = {
+type Cuenta = {
   id: string;
   nombre: string;
-  limiteMensual: number | null;
-  tipo: string | null;
+  saldoInicial: number;
+  saldoActual: number;
+  tipo: string;
 };
 
-export default function CategoriaRow({ c, onEditar }: {
-  c: Categoria;
-  onEditar: (c: Categoria) => void;
+export default function CuentaRow({ c, onEditar }: {
+  c: Cuenta;
+  onEditar: (c: Cuenta) => void;
 }) {
   const [offsetX, setOffsetX] = useState(0);
   const [confirmando, setConfirmando] = useState(false);
@@ -72,39 +74,41 @@ export default function CategoriaRow({ c, onEditar }: {
       </div>
 
       {/* Tarjeta */}
-      <div
-        className="relative z-10 bg-white px-4 py-3 flex items-center gap-4"
-        style={{
-          transform: `translateX(${offsetX}px)`,
-          transition: isDragging.current ? "none" : "transform 0.2s ease-out",
-        } as React.CSSProperties}
-        onTouchStart={onTouchStart}
-        onTouchMove={onTouchMove}
-        onTouchEnd={onTouchEnd}
-      >
-        <div className="w-11 h-11 rounded-xl bg-gray-100 flex items-center justify-center">
-          <Tag className="w-5 h-5 text-gray-700" />
-        </div>
+{/* Lista */}
+        <div className="space-y-3">
+            <div
+            key={c.id}
+            className="bg-white rounded-2xl border border-gray-100 shadow-sm px-4 py-4 flex items-center gap-4"
+            >
+            {/* Icono */}
+            <div className="w-12 h-12 rounded-2xl bg-gray-100 flex items-center justify-center">
+                <WalletCards className="w-5 h-5 text-gray-700" />
+            </div>
+            {/* Nombre */}
+            <div className="flex-1">
+                <p className="text-sm font-semibold text-gray-900">
+                {c.nombre}
+                </p>
 
-        <div className="flex-1">
-          <p className="text-sm font-semibold text-gray-900">{c.nombre}</p>
-          <div className="flex items-center gap-1 mt-1">
-            <Wallet className="w-3.5 h-3.5 text-gray-400" />
-            <p className="text-xs text-gray-500">Límite mensual</p>
-          </div>
-        </div>
+                <div className="flex items-center gap-1 mt-1">
+                <DollarSign className="w-4 h-4 text-gray-400" />
+                <p className="text-xs text-gray-500">
+                    {c.tipo.toLowerCase().replace(/^\w/, (c) => c.toUpperCase())}
+                </p>
+                </div>
+            </div>
 
-        <div className="px-3 py-1.5 bg-gray-100 rounded-full">
-          <p className="text-sm font-semibold text-gray-800">
-            ${(c.limiteMensual ?? 0).toLocaleString("es-CL")}
-          </p>
-        </div>
+            {/* Saldo */}
+            <div className="px-3 py-1.5 rounded-full bg-green-50">
+                <p className="text-sm font-semibold text-green-700">
+                ${c.saldoInicial.toLocaleString("es-CL")}
+                </p>
+            </div>
 
-        <button onClick={() => onEditar(c)}
-          className="w-9 h-9 rounded-xl bg-blue-50 flex items-center justify-center">
-          <Pencil className="w-4 h-4 text-blue-600" />
-        </button>
-      </div>
+            </div>
+        </div>
     </div>
   );
 }
+
+

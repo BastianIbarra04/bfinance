@@ -28,7 +28,7 @@ export default function BottomNav() {
   const activeHref = isPending ? pendingHref : pathname;
 
   return (
-    <nav className="fixed bottom-6 left-1/2 -translate-x-1/2 flex items-center gap-0.5
+    <nav className="fixed bottom-6 z-100 left-1/2 -translate-x-1/2 flex items-center gap-0.5
       bg-white/25 backdrop-blur-xl saturate-150
       border border-white/55 rounded-[28px] px-2 py-1.5
       shadow-[0_8px_32px_rgba(0,0,0,0.12),inset_0_1px_0_rgba(255,255,255,0.6)]">

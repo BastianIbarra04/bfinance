@@ -1,5 +1,5 @@
 import { prisma } from "@/lib/prisma";
-import CategoriasList from "@/components/CategoriasList";
+import CategoriasList from "@/components/categoria/CategoriasList";
 
 export default async function Configuracion({
   searchParams,

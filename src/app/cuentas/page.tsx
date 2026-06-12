@@ -1,5 +1,5 @@
 import { prisma } from "@/lib/prisma";
-import CuentasList from "@/components/CuentasList";
+import CuentasList from "@/components/cuentas/CuentasList";
 
 export default async function Cuentas() {
   const cuentas = await prisma.cuenta.findMany({

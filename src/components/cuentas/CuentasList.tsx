@@ -10,6 +10,7 @@ import {
   X,
   DollarSign,
 } from "lucide-react";
+import CuentaRow from "./CuentasRow";
 
 type Cuenta = { id: string; nombre: string; saldoActual: number };
 
@@ -60,65 +61,10 @@ export default function CuentasList({ cuentas, saldoTotal }: {
         </div>
         </div>
 
-            {/* Lista */}
-        <div className="space-y-3">
-        {cuentas.length === 0 && (
-            <div className="bg-white rounded-2xl py-10 text-center">
-            <Wallet className="w-10 h-10 mx-auto text-gray-300 mb-3" />
-            <p className="text-sm text-gray-500">
-                No tienes cuentas registradas
-            </p>
-            </div>
-        )}
-
-        {cuentas.map((c) => (
-            <div
-            key={c.id}
-            className="bg-white rounded-2xl border border-gray-100 shadow-sm px-4 py-4 flex items-center gap-4"
-            >
-            {/* Icono */}
-            <div className="w-12 h-12 rounded-2xl bg-gray-100 flex items-center justify-center">
-                <Landmark className="w-5 h-5 text-gray-700" />
-            </div>
-
-            {/* Nombre */}
-            <div className="flex-1">
-                <p className="text-sm font-semibold text-gray-900">
-                {c.nombre}
-                </p>
-
-                <div className="flex items-center gap-1 mt-1">
-                <DollarSign className="w-4 h-4 text-gray-400" />
-                <p className="text-xs text-gray-500">
-                    Saldo disponible
-                </p>
-                </div>
-            </div>
-
-            {/* Saldo */}
-            <div className="px-3 py-1.5 rounded-full bg-green-50">
-                <p className="text-sm font-semibold text-green-700">
-                ${c.saldoActual.toLocaleString("es-CL")}
-                </p>
-            </div>
-
-            {/* Editar */}
-            <button
-                onClick={() => setCuentaEditando(c)}
-                className="w-9 h-9 rounded-xl bg-blue-50 hover:bg-blue-100 flex items-center justify-center transition"
-            >
-                <Pencil className="w-4 h-4 text-blue-600" />
-            </button>
-
-            {/* Eliminar */}
-            <button
-                onClick={() => eliminarCuenta(c.id)}
-                className="w-9 h-9 rounded-xl bg-red-50 hover:bg-red-100 flex items-center justify-center transition"
-            >
-                <Trash className="w-4 h-4 text-red-600" />
-            </button>
-            </div>
-        ))}
+        <div className="space-y-3 mt-4">
+          {cuentas.map((c) => (
+            <CuentaRow key={c.id} c={c} onEditar={setCuentaEditando} />
+          ))}
         </div>
 
       {/* Modal agregar */}
@@ -163,7 +109,9 @@ export default function CuentasList({ cuentas, saldoTotal }: {
                     />
                 </div>
             </div>
-            <div>
+            </div>
+
+            <div className="flex flex-col gap-3 mb-4">
             <label className="text-xs font-medium text-gray-500">
                 Saldo inicial
             </label>
@@ -179,6 +127,26 @@ export default function CuentasList({ cuentas, saldoTotal }: {
                 />
             </div>
             </div>
+
+            <div className="flex flex-col gap-3 mb-4">
+                <label className="text-xs font-medium text-gray-500">
+                    Tipo de cuenta
+                </label>
+
+                <div className="relative mt-1">
+                    <Wallet className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400" />
+
+                    <select
+                    name="tipo"
+                    className="w-full pl-10 pr-3 py-2.5 border border-gray-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-gray-900/10"
+                    defaultValue="EFECTIVO"
+                    >
+                    <option value="DEBITO">Debito</option>
+                    <option value="CREDITO">Credito</option>
+                    <option value="PREPAGO">Prepago</option>
+                    <option value="EFECTIVO">Efectivo</option>
+                    </select>
+                </div>
               </div>
                 <button
                 type="submit"

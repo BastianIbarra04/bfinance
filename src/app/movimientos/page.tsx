@@ -1,5 +1,5 @@
 import { prisma } from "@/lib/prisma";
-import MovimientosList from "@/components/MovimientosList";
+import MovimientosList from "@/components/movimientos/MovimientosList";
 import { obtenerCategorias } from "../actions/movimientos";
 
 export default async function Movimientos({
