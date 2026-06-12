@@ -1,0 +1,71 @@
+datasource db {
+  provider  = "postgresql"
+  url       = env("DATABASE_URL")
+  directUrl = env("DIRECT_URL")
+}
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+// 1. LAS CUENTAS (Bancos, Efectivo, Billeteras digitales)
+model Cuenta {
+  id           String       @id @default(uuid())
+  nombre       String       // Ej: "Banco Galicia", "Mercado Pago", "Efectivo"
+  saldoInicial Float        @default(0.0) //Lo que tenias en un inicio
+  saldoActual  Float        @default(0.0) // Lo que tienes físicamente hoy
+  tipo         TipoCuenta     
+  createdAt    DateTime     @default(now())
+  updatedAt    DateTime     @updatedAt
+  movimientos  Movimiento[] // Relación con sus ingresos/gastos
+}
+
+// 2. LAS CATEGORÍAS (Para ordenar en qué gastas y poner topes)
+model Categoria {
+  id            String       @id @default(uuid())
+  nombre        String       // Ej: "Comida", "Ocio", "Servicios", "Sueldo"
+  tipo          TipoMovimiento? // Para saber si es categoría de ingreso o gasto
+  limiteMensual Float?       // Opcional: Por si quieres controlar no pasarte en "Ocio"
+  movimientos   Movimiento[]
+}
+
+// 3. LOS MOVIMIENTOS (El corazón de la app: Ingresos y Gastos)
+model Movimiento {
+  id          String         @id @default(uuid())
+  descripcion String         // Ej: "Compra supermercado", "Pago de internet"
+  monto       Float
+  tipo        TipoMovimiento // INGRESO o GASTO
+  estado      EstadoMovimiento @default(PAGADO) // PAGADO o PENDIENTE
+  fecha       DateTime       @default(now()) // <--- CLAVE: Para los filtros mensuales
+  
+  // Relación con Cuenta
+  cuentaId    String
+  cuenta      Cuenta         @relation(fields: [cuentaId], references: [id], onDelete: Cascade)
+  
+  // Relación con Categoría
+  categoriaId String?
+  categoria   Categoria?      @relation(fields: [categoriaId], references: [id])
+
+  createdAt   DateTime       @default(now())
+  updatedAt   DateTime       @updatedAt
+
+  @@index([fecha]) // Indexamos la fecha para que las búsquedas mensuales sean ultra rápidas en MySQL
+}
+
+// ENUMS (Tipos estrictos para evitar errores de escritura)
+enum TipoMovimiento {
+  INGRESO
+  GASTO
+}
+
+enum EstadoMovimiento {
+  PAGADO
+  PENDIENTE
+}
+
+enum TipoCuenta {
+  DEBITO
+  CREDITO
+  PREPAGO
+  EFECTIVO
+}
