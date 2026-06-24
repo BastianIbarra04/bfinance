@@ -4,8 +4,9 @@ import { prisma } from "@/lib/prisma";
 const API_KEY = process.env.SHORTCUT_API_KEY;
 
 export async function GET(req: NextRequest) {
-  const auth = req.headers.get("x-api-key");
-  if (auth !== API_KEY) {
+// ✅ 
+  const auth = req.headers.get("x-api-key") ?? req.nextUrl.searchParams.get("api_key");
+  if (!auth || auth !== API_KEY) {
     return NextResponse.json({ error: "No autorizado llegas aqui" }, { status: 401 });
   }
 
