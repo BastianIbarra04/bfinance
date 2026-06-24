@@ -24,7 +24,7 @@ export async function editarCuenta(fd: FormData) {
   
   await prisma.cuenta.update({
     where: { id },
-    data: { nombre, saldoActual: saldo },
+    data: { nombre, saldoInicial: saldo },
   });
 
   revalidatePath("/cuentas");

@@ -19,7 +19,6 @@ export default function CategoriasList({ categorias }: { categorias: Categoria[]
 
   const gastos = categorias.filter(c => c.tipo === "GASTO");
   const ingresos = categorias.filter(c => c.tipo === "INGRESO");
-
   console.log("Categorías recibidas:", categorias);
 
   return (
@@ -181,6 +180,13 @@ export default function CategoriasList({ categorias }: { categorias: Categoria[]
                     <input name="limiteMensual" type="number" defaultValue={categoriaEditando.limiteMensual ?? 0}
                       className="w-full pl-10 pr-3 py-2.5 border border-gray-200 rounded-xl text-sm" />
                   </div>
+                </div>
+                <div>
+                    <label className="text-xs font-medium text-gray-500">Tipo</label>
+                    <select name="tipo" className="w-full pl-3 pr-10 py-2.5 border border-gray-200 rounded-xl text-sm">
+                      <option value="INGRESO">Ingreso</option>
+                      <option value="GASTO">Gasto</option>
+                    </select>
                 </div>
               </div>
               <button type="submit"

@@ -3,7 +3,7 @@ import { useState } from "react";
 import { agregarCuenta, editarCuenta } from "@/app/actions/cuentas";
 import {
 
-  Wallet,
+  WalletCards,
   Landmark,
   Plus,
   X,
@@ -41,7 +41,7 @@ export default function CuentasList({ cuentas, saldoTotal }: {
 </div>
 
             {/* Saldo total */}
-        <div className="bg-gradient-to-br from-gray-900 to-gray-800 text-white rounded-3xl p-5 shadow-sm">
+        <div className="bg-linear-to-br from-gray-900 to-gray-800 text-white rounded-3xl p-5 shadow-sm">
         <div className="flex justify-between items-start">
             <div>
             <p className="text-xs text-gray-300 uppercase tracking-wide">
@@ -54,7 +54,7 @@ export default function CuentasList({ cuentas, saldoTotal }: {
             </div>
 
             <div className="w-12 h-12 rounded-2xl bg-white/10 flex items-center justify-center">
-            <Wallet className="w-6 h-6" />
+            <WalletCards className="w-6 h-6" />
             </div>
         </div>
         </div>
@@ -199,7 +199,7 @@ export default function CuentasList({ cuentas, saldoTotal }: {
                 type="number"
                 placeholder="0"
                 className="w-full pl-10 pr-3 py-2.5 border border-gray-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-gray-900/10"
-                defaultValue={cuentaEditando.saldoActual}
+                defaultValue={cuentaEditando.saldoInicial}
                 />
             </div>
         </div>

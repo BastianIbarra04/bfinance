@@ -1,8 +1,8 @@
 "use client";
 import { useRef, useState } from "react";
-import { Trash2 } from "lucide-react";
+import { PenIcon, Trash2 } from "lucide-react";
 import { eliminarCuenta } from "@/app/actions/cuentas";
-import { DollarSign, WalletCards } from "lucide-react";
+import { DollarSign, WalletCards, } from "lucide-react";
 
 type Cuenta = {
   id: string;
@@ -12,7 +12,7 @@ type Cuenta = {
   tipo: "DEBITO" | "CREDITO" | "PREPAGO" | "EFECTIVO";
 };
 
-export default function CuentaRow({ c }: {
+export default function CuentaRow({ c, onEditar }: {
   c: Cuenta;
   onEditar: (c: Cuenta) => void;
 }) {
@@ -110,6 +110,15 @@ export default function CuentaRow({ c }: {
                 ${c.saldoInicial.toLocaleString("es-CL")}
                 </p>
             </div>
+
+            {/* Botón editar */}
+            <button
+                type="button"
+                onClick={() => onEditar(c)}
+                className="w-8 h-8 rounded-full bg-gray-100 flex items-center justify-center"
+            >
+                <PenIcon className="w-4 h-4 text-gray-700" />
+            </button>
 
             </div>
         </div>

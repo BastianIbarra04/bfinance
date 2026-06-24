@@ -195,6 +195,15 @@ export default function MovimientosList({ movimientos, mesActual, categorias }: 
                     className="w-full border border-gray-200 rounded-xl px-3 py-2 text-sm" required />
                 </div>
                 <div>
+                  <p className="text-xs text-gray-500 mb-1">Fecha</p>
+                  <input
+                    name="fecha"
+                    type="date"
+                    defaultValue={new Date().toLocaleDateString("en-CA")} // formato YYYY-MM-DD en hora local
+                    className="w-full px-3 py-2.5 border border-gray-200 rounded-xl text-sm"
+                  />
+                </div>
+                <div>
                   <p className="text-xs text-gray-500 mb-1">Monto</p>
                   <input name="monto" type="number" placeholder="0"
                     className="w-full border border-gray-200 rounded-xl px-3 py-2 text-sm" required />
@@ -203,6 +212,8 @@ export default function MovimientosList({ movimientos, mesActual, categorias }: 
                 <p className="text-xs text-gray-500 mb-1">
                     Categoría
                 </p>
+
+                
 
                 <select
                     name="categoriaId"
@@ -218,11 +229,12 @@ export default function MovimientosList({ movimientos, mesActual, categorias }: 
                         key={categoria.id}
                         value={categoria.id}
                     >
-                        {categoria.nombre}
+                      {categoria.nombre}
                     </option>
                     ))}
                 </select>
                 </div>
+
               </div>
               <button type="submit"
                 className="w-full py-2.5 bg-gray-900 text-white rounded-xl text-sm font-medium">
