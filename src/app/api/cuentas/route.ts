@@ -6,7 +6,7 @@ const API_KEY = process.env.SHORTCUT_API_KEY;
 export async function GET(req: NextRequest) {
   const auth = req.headers.get("x-api-key");
   if (auth !== API_KEY) {
-    return NextResponse.json({ error: "No autorizado" }, { status: 401 });
+    return NextResponse.json({ error: "No autorizado llegas aqui" }, { status: 401 });
   }
 
   const cuentas = await prisma.cuenta.findMany({
