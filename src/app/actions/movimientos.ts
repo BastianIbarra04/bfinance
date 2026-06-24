@@ -6,7 +6,9 @@ export async function agregarMovimiento(fd: FormData) {
   const descripcion = fd.get("descripcion") as string;
   const monto = parseFloat(fd.get("monto") as string);
   const tipo = fd.get("tipo") as "INGRESO" | "GASTO";
-    const categoriaId = fd.get("categoriaId") as string | null;
+  const categoriaId = fd.get("categoriaId") as string | null;
+  const fechaStr = fd.get("fecha") as string;
+  const fecha = fechaStr ? new Date(fechaStr + "T12:00:00") : new Date(); // ← T12:00:00 evita el problema de timezone
 
   const cuenta = await prisma.cuenta.findFirst();
   if (!cuenta) throw new Error("No hay cuentas creadas");
@@ -19,6 +21,7 @@ export async function agregarMovimiento(fd: FormData) {
       categoriaId,
       estado: "PAGADO",
       cuentaId: cuenta.id,
+      fecha,
     },
   });
 

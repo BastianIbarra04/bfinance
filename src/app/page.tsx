@@ -11,7 +11,7 @@ export default async function Home() {
   const inicioMesAnterior = new Date(ahora.getFullYear(), ahora.getMonth() - 1, 1);
   const finMesAnterior = new Date(ahora.getFullYear(), ahora.getMonth(), 0, 23, 59, 59);
 
-  const [cuentas, movimientosMes, movimientosMesAnterior, ultimosMovimientos] = await Promise.all([
+  const [cuentas, movimientosMes, movimientosMesAnterior, ultimosMovimientos, todosMovimientos] = await Promise.all([
     prisma.cuenta.findMany(),
     prisma.movimiento.findMany({
       where: { fecha: { gte: inicioMes, lte: finMes } },
@@ -25,10 +25,16 @@ export default async function Home() {
       take: 3,
       include: { categoria: true },
     }),
+    prisma.movimiento.findMany(), // ← agregar
   ]);
 
-  const saldoTotal = cuentas.reduce((acc, c) => acc + c.saldoInicial, 0);
 
+  const saldoTotal = cuentas.reduce((acc, c) => {
+    const movsCuenta = todosMovimientos.filter(m => m.cuentaId === c.id);
+    const ingresos = movsCuenta.filter(m => m.tipo === "INGRESO").reduce((a, m) => a + m.monto, 0);
+    const gastos = movsCuenta.filter(m => m.tipo === "GASTO").reduce((a, m) => a + m.monto, 0);
+    return acc + c.saldoInicial + ingresos - gastos;
+  }, 0);
   const ingresosMes = movimientosMes.filter(m => m.tipo === "INGRESO").reduce((acc, m) => acc + m.monto, 0);
   const gastosMes = movimientosMes.filter(m => m.tipo === "GASTO").reduce((acc, m) => acc + m.monto, 0);
   const gastosMesAnterior = movimientosMesAnterior.filter(m => m.tipo === "GASTO").reduce((acc, m) => acc + m.monto, 0);

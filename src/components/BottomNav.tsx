@@ -1,14 +1,16 @@
 "use client";
 
 import { usePathname, useRouter } from "next/navigation";
-import { Home, BarChart2, ArrowLeftRight, Wallet } from "lucide-react";
+import { Home, BarChart2, WalletCards, CreditCard, Settings2 } from "lucide-react";
 import { useTransition, useState } from "react";
 
 const navItems = [
   { href: "/",              icon: Home,          label: "Inicio" },
   { href: "/movimientos",   icon: BarChart2,      label: "Movimientos" },
-  { href: "/cuentas",       icon: ArrowLeftRight, label: "Cuentas" },
-  { href: "/configuracion", icon: Wallet,         label: "Config" },
+  { href: "/cuentas",       icon: WalletCards, label: "Cuentas" },
+  { href: "/cuotas", icon: CreditCard,         label: "Cuotas" },
+  { href: "/configuracion", icon: Settings2,         label: "Categorias" },
+
 ];
 
 export default function BottomNav() {
