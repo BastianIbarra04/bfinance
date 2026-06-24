@@ -115,7 +115,7 @@ export default function CuentasList({ cuentas, saldoTotal }: {
             </label>
 
             <div className="relative mt-1">
-                <Wallet className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400" />
+                <WalletCards className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400" />
 
                 <input
                 name="saldoInicial"
@@ -132,7 +132,7 @@ export default function CuentasList({ cuentas, saldoTotal }: {
                 </label>
 
                 <div className="relative mt-1">
-                    <Wallet className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400" />
+                    <WalletCards className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400" />
 
                     <select
                     name="tipo"
@@ -192,7 +192,7 @@ export default function CuentasList({ cuentas, saldoTotal }: {
             </label>
 
             <div className="relative mt-1">
-                <Wallet className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400" />
+                <WalletCards className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400" />
 
                 <input
                 name="saldo"
