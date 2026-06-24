@@ -8,51 +8,69 @@ generator client {
   provider = "prisma-client-js"
 }
 
-// 1. LAS CUENTAS (Bancos, Efectivo, Billeteras digitales)
 model Cuenta {
   id           String       @id @default(uuid())
-  nombre       String       // Ej: "Banco Galicia", "Mercado Pago", "Efectivo"
-  saldoInicial Float        @default(0.0) //Lo que tenias en un inicio
-  saldoActual  Float        @default(0.0) // Lo que tienes físicamente hoy
-  tipo         TipoCuenta     
+  nombre       String
+  saldoInicial Float        @default(0.0)
+  saldoActual  Float        @default(0.0)
+  tipo         TipoCuenta
   createdAt    DateTime     @default(now())
   updatedAt    DateTime     @updatedAt
-  movimientos  Movimiento[] // Relación con sus ingresos/gastos
+  movimientos  Movimiento[]
 }
 
-// 2. LAS CATEGORÍAS (Para ordenar en qué gastas y poner topes)
 model Categoria {
-  id            String       @id @default(uuid())
-  nombre        String       // Ej: "Comida", "Ocio", "Servicios", "Sueldo"
-  tipo          TipoMovimiento? // Para saber si es categoría de ingreso o gasto
-  limiteMensual Float?       // Opcional: Por si quieres controlar no pasarte en "Ocio"
+  id            String          @id @default(uuid())
+  nombre        String
+  tipo          TipoMovimiento?
+  limiteMensual Float?
   movimientos   Movimiento[]
 }
 
-// 3. LOS MOVIMIENTOS (El corazón de la app: Ingresos y Gastos)
 model Movimiento {
-  id          String         @id @default(uuid())
-  descripcion String         // Ej: "Compra supermercado", "Pago de internet"
+  id          String           @id @default(uuid())
+  descripcion String
   monto       Float
-  tipo        TipoMovimiento // INGRESO o GASTO
-  estado      EstadoMovimiento @default(PAGADO) // PAGADO o PENDIENTE
-  fecha       DateTime       @default(now()) // <--- CLAVE: Para los filtros mensuales
-  
-  // Relación con Cuenta
+  tipo        TipoMovimiento
+  estado      EstadoMovimiento @default(PAGADO)
+  fecha       DateTime         @default(now())
+
   cuentaId    String
-  cuenta      Cuenta         @relation(fields: [cuentaId], references: [id], onDelete: Cascade)
-  
-  // Relación con Categoría
+  cuenta      Cuenta           @relation(fields: [cuentaId], references: [id], onDelete: Cascade)
+
   categoriaId String?
-  categoria   Categoria?      @relation(fields: [categoriaId], references: [id])
+  categoria   Categoria?       @relation(fields: [categoriaId], references: [id])
 
-  createdAt   DateTime       @default(now())
-  updatedAt   DateTime       @updatedAt
+  createdAt   DateTime         @default(now())
+  updatedAt   DateTime         @updatedAt
 
-  @@index([fecha]) // Indexamos la fecha para que las búsquedas mensuales sean ultra rápidas en MySQL
+  @@index([fecha])
 }
 
-// ENUMS (Tipos estrictos para evitar errores de escritura)
+// ── NUEVO ──────────────────────────────────────────────
+model Deuda {
+  id            String     @id @default(uuid())
+  nombre        String     // "Samsung S24", "Le debo a Javier"
+  tipo          TipoDeuda
+  montoTotal    Float      // Precio total de la deuda
+  cuotasMonto   Float      // Monto de cada cuota
+  cuotasTotal   Int        // Cuántas cuotas en total
+  cuotasPagadas Int        @default(0)
+  diaPago       Int?       // Día del mes que vence (1-31)
+  fechaInicio   DateTime   @default(now())
+  nota          String?
+  archivada     Boolean    @default(false) // Para ocultar deudas pagadas sin borrarlas
+  createdAt     DateTime   @default(now())
+  updatedAt     DateTime   @updatedAt
+}
+
+enum TipoDeuda {
+  PERSONA    // Deuda con alguien
+  CUOTAS     // Compra en cuotas (tienda/online)
+  TARJETA    // Tarjeta de crédito
+}
+// ───────────────────────────────────────────────────────
+
 enum TipoMovimiento {
   INGRESO
   GASTO
