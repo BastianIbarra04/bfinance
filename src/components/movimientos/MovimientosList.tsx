@@ -20,6 +20,7 @@ type Movimiento = {
   monto: number;
   tipo: "INGRESO" | "GASTO";
   fecha: Date;
+  createdAt: Date; // ← agregar
   categoria: { nombre: string } | null;
 };
 

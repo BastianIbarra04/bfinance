@@ -5,11 +5,11 @@ import { Home, BarChart2, WalletCards, CreditCard, Settings2 } from "lucide-reac
 import { useTransition, useState } from "react";
 
 const navItems = [
-  { href: "/",              icon: Home,          label: "Inicio" },
-  { href: "/movimientos",   icon: BarChart2,      label: "Movimientos" },
-  { href: "/cuentas",       icon: WalletCards, label: "Cuentas" },
-  { href: "/cuotas", icon: CreditCard,         label: "Cuotas" },
-  { href: "/configuracion", icon: Settings2,         label: "Categorias" },
+  { href: "/",              icon: Home},
+  { href: "/movimientos",   icon: BarChart2},
+  { href: "/cuentas",       icon: WalletCards},
+  { href: "/cuotas", icon: CreditCard},
+  { href: "/configuracion", icon: Settings2},
 
 ];
 
@@ -35,7 +35,7 @@ export default function BottomNav() {
       border border-white/55 rounded-[28px] px-2 py-1.5
       shadow-[0_8px_32px_rgba(0,0,0,0.12),inset_0_1px_0_rgba(255,255,255,0.6)]">
 
-      {navItems.map(({ href, icon: Icon, label }) => (
+      {navItems.map(({ href, icon: Icon }) => (
         <button
           key={href}
           onClick={() => navegar(href)}
@@ -47,7 +47,6 @@ export default function BottomNav() {
             }`}
         >
           <Icon size={20} />
-          <span>{label}</span>
         </button>
       ))}
     </nav>

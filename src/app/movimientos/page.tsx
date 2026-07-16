@@ -28,7 +28,7 @@ export default async function Movimientos({
         ? { descripcion: { contains: params.q, mode: "insensitive" } }
         : {}),
     },
-    orderBy: { fecha: "desc" },
+    orderBy: [{ fecha: "desc" }, { createdAt: "desc" }],
     include: { categoria: true, cuenta: true },
   });
 

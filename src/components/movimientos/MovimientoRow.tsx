@@ -9,6 +9,7 @@ type Movimiento = {
   monto: number;
   tipo: "INGRESO" | "GASTO";
   fecha: Date;
+  createdAt: Date; // ← agregar
   categoria: { nombre: string } | null;
 };
 
@@ -108,7 +109,7 @@ export default function MovimientoRow({ m }: { m: Movimiento }) {
             {m.tipo === "GASTO" ? "-" : "+"}${fmt(m.monto)}
           </p>
           <p className="text-[11px] text-gray-400 mt-0.5">
-            {new Date(m.fecha).toLocaleTimeString("es-CL", { hour: "2-digit", minute: "2-digit", hour12: false })}
+            {new Date(m.createdAt).toLocaleTimeString("es-CL", { hour: "2-digit", minute: "2-digit", hour12: false })}
           </p>
         </div>
       </div>
