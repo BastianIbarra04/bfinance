@@ -1,3 +1,26 @@
+import webpush from "web-push";
+import { prisma } from "@/lib/prisma";
+
+let configurado = false;
+
+function asegurarConfiguracion() {
+  if (configurado) return;
+
+  const publicKey = process.env.VAPID_PUBLIC_KEY;
+  const privateKey = process.env.VAPID_PRIVATE_KEY;
+
+  if (!publicKey || !privateKey) {
+    throw new Error("Faltan las claves VAPID");
+  }
+
+  webpush.setVapidDetails(
+    "mailto:tu@email.com",
+    publicKey,
+    privateKey
+  );
+
+  configurado = true;
+}
 export async function enviarPushATodos(payload: { title: string; body: string }) {
   asegurarConfiguracion();
 
