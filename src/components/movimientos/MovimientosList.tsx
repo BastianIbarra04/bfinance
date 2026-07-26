@@ -161,7 +161,7 @@ export default function MovimientosList({ movimientos, mesActual, categorias }: 
 
             <div className="space-y-2">
               {items.map((m) => (
-                <MovimientoRow key={m.id} m={m} />
+                <MovimientoRow key={m.id} m={m} categorias={categorias} />
               ))}
             </div>
           </div>

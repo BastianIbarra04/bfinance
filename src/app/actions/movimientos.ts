@@ -41,3 +41,28 @@ export async function eliminarMovimiento(id: string) {
   revalidatePath("/movimientos");
   revalidatePath("/");
 }
+
+export async function editarMovimiento(id: string, fd: FormData) {
+  const descripcion = fd.get("descripcion") as string;
+  const monto = parseFloat(fd.get("monto") as string);
+
+  const tipoRaw = fd.get("tipo") as string;
+  if (tipoRaw !== "INGRESO" && tipoRaw !== "GASTO") {
+    throw new Error("Tipo de movimiento inválido");
+  }
+  const tipo: TipoMovimiento = tipoRaw;
+
+  const categoriaIdRaw = fd.get("categoriaId") as string | null;
+  const categoriaId = categoriaIdRaw && categoriaIdRaw.trim() !== "" ? categoriaIdRaw : null;
+
+  const fechaStr = fd.get("fecha") as string;
+  const fecha = fechaStr ? new Date(fechaStr + "T12:00:00") : new Date();
+
+  await prisma.movimiento.update({
+    where: { id },
+    data: { descripcion, monto, tipo, categoriaId, fecha },
+  });
+
+  revalidatePath("/movimientos");
+  revalidatePath("/");
+}
