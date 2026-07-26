@@ -3,7 +3,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { TipoMovimiento } from "@prisma/client";
 
-const API_KEY = process.env.SHORTCUT_API_KEY; // mismo env var que usas en /api/cuentas
+const API_KEY = process.env.API_KEY; // mismo env var que usas en /api/cuentas
 
 function parseMonto(raw: string): number {
   // "$7.500" -> 7500  (formato CL: "." es separador de miles)
