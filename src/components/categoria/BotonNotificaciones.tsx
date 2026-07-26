@@ -74,7 +74,7 @@ export default function BotonNotificaciones() {
 
       const subscription = await registration.pushManager.subscribe({
         userVisibleOnly: true,
-        applicationServerKey: urlBase64ToUint8Array(vapidKey),
+        applicationServerKey: urlBase64ToUint8Array(vapidKey) as BufferSource,
       });
 
       console.log("5️⃣ Suscripción creada:", subscription);
