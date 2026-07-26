@@ -1,4 +1,5 @@
 "use client";
+
 import { useEffect, useState } from "react";
 import { Bell, BellOff } from "lucide-react";
 
@@ -12,34 +13,95 @@ export default function BotonNotificaciones() {
       setSoportado(false);
       return;
     }
-    navigator.serviceWorker.ready.then(async (registration) => {
-      const sub = await registration.pushManager.getSubscription();
-      setSuscrito(!!sub);
-    });
+
+    navigator.serviceWorker.ready
+      .then(async (registration) => {
+        console.log("✅ Service Worker listo");
+
+        const sub = await registration.pushManager.getSubscription();
+        setSuscrito(!!sub);
+      })
+      .catch((err) => {
+        console.error("Error esperando Service Worker:", err);
+      });
   }, []);
+
+  function urlBase64ToUint8Array(base64String: string): Uint8Array {
+    const padding = "=".repeat((4 - (base64String.length % 4)) % 4);
+
+    const base64 = (base64String + padding)
+      .replace(/-/g, "+")
+      .replace(/_/g, "/");
+
+    const rawData = window.atob(base64);
+
+    const outputArray = new Uint8Array(rawData.length);
+
+    for (let i = 0; i < rawData.length; i++) {
+      outputArray[i] = rawData.charCodeAt(i);
+    }
+
+    return outputArray;
+  }
 
   async function suscribirse() {
     setCargando(true);
+
     try {
+      console.log("1️⃣ Esperando Service Worker...");
+
       const registration = await navigator.serviceWorker.ready;
+
+      console.log("2️⃣ Service Worker listo", registration);
+
       const permiso = await Notification.requestPermission();
+
+      console.log("3️⃣ Permiso:", permiso);
+
       if (permiso !== "granted") {
-        setCargando(false);
         return;
+      }
+
+      const vapidKey = process.env.NEXT_PUBLIC_VAPID_PUBLIC_KEY;
+
+      console.log("4️⃣ VAPID:", vapidKey);
+
+      if (!vapidKey) {
+        throw new Error(
+          "NEXT_PUBLIC_VAPID_PUBLIC_KEY no está definida."
+        );
       }
 
       const subscription = await registration.pushManager.subscribe({
         userVisibleOnly: true,
-        applicationServerKey: process.env.NEXT_PUBLIC_VAPID_PUBLIC_KEY,
+        applicationServerKey: urlBase64ToUint8Array(vapidKey),
       });
 
-      await fetch("/api/push/suscribir", {
+      console.log("5️⃣ Suscripción creada:", subscription);
+
+      const response = await fetch("/api/push/suscribir", {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: {
+          "Content-Type": "application/json",
+        },
         body: JSON.stringify(subscription),
       });
 
+      console.log("6️⃣ Respuesta API:", response.status);
+
+      if (!response.ok) {
+        throw new Error("La API devolvió un error.");
+      }
+
       setSuscrito(true);
+
+      console.log("✅ Suscripción guardada correctamente");
+    } catch (error) {
+      console.error("❌ Error al activar notificaciones:", error);
+
+      alert(
+        "No se pudieron activar las notificaciones. Revisa la consola del navegador."
+      );
     } finally {
       setCargando(false);
     }
@@ -51,11 +113,23 @@ export default function BotonNotificaciones() {
     <button
       onClick={suscribirse}
       disabled={suscrito || cargando}
-      className={`w-full flex items-center justify-center gap-2 py-3 rounded-xl text-sm font-medium
-        ${suscrito ? "bg-green-50 text-green-700" : "bg-gray-900 text-white"}`}
+      className={`w-full flex items-center justify-center gap-2 py-3 rounded-xl text-sm font-medium ${
+        suscrito
+          ? "bg-green-50 text-green-700"
+          : "bg-gray-900 text-white"
+      }`}
     >
-      {suscrito ? <Bell className="w-4 h-4" /> : <BellOff className="w-4 h-4" />}
-      {suscrito ? "Notificaciones activadas" : cargando ? "Activando..." : "Activar notificaciones"}
+      {suscrito ? (
+        <Bell className="w-4 h-4" />
+      ) : (
+        <BellOff className="w-4 h-4" />
+      )}
+
+      {suscrito
+        ? "Notificaciones activadas"
+        : cargando
+        ? "Activando..."
+        : "Activar notificaciones"}
     </button>
   );
-}   
+}
