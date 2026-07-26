@@ -1,13 +1,26 @@
+// lib/push.ts
 import webpush from "web-push";
 import { prisma } from "@/lib/prisma";
 
-webpush.setVapidDetails(
-  "mailto:tu@email.com",
-  process.env.VAPID_PUBLIC_KEY!,
-  process.env.VAPID_PRIVATE_KEY!
-);
+let configurado = false;
+
+function asegurarConfiguracion() {
+  if (configurado) return;
+
+  const publicKey = process.env.VAPID_PUBLIC_KEY;
+  const privateKey = process.env.VAPID_PRIVATE_KEY;
+
+  if (!publicKey || !privateKey) {
+    throw new Error("Faltan las claves VAPID en las variables de entorno");
+  }
+
+  webpush.setVapidDetails("mailto:tu@email.com", publicKey, privateKey);
+  configurado = true;
+}
 
 export async function enviarPushATodos(payload: { title: string; body: string }) {
+  asegurarConfiguracion();
+
   const subs = await prisma.pushSubscription.findMany();
 
   await Promise.all(
@@ -21,7 +34,6 @@ export async function enviarPushATodos(payload: { title: string; body: string })
           JSON.stringify(payload)
         );
       } catch (err: any) {
-        // Suscripción vencida o inválida → la borramos
         if (err.statusCode === 410 || err.statusCode === 404) {
           await prisma.pushSubscription.delete({ where: { id: sub.id } });
         }
