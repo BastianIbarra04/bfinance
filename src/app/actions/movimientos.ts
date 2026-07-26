@@ -1,11 +1,12 @@
 "use server";
 import { prisma } from "@/lib/prisma";
 import { revalidatePath } from "next/cache";
+import { TipoMovimiento } from "@prisma/client";
 
 export async function agregarMovimiento(fd: FormData) {
   const descripcion = fd.get("descripcion") as string;
   const monto = parseFloat(fd.get("monto") as string);
-  const tipo = fd.get("tipo") as "INGRESO" | "GASTO";
+  const tipo = fd.get("tipo") as TipoMovimiento;
   const categoriaId = fd.get("categoriaId") as string | null;
   const fechaStr = fd.get("fecha") as string;
   const fecha = fechaStr ? new Date(fechaStr + "T12:00:00") : new Date(); // ← T12:00:00 evita el problema de timezone
