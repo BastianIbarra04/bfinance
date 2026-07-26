@@ -66,9 +66,6 @@ function limpiarNombreComercio(raw: string): string {
 }
 
 export async function POST(req: NextRequest) {
-      console.log("Headers recibidos:", Object.fromEntries(req.headers.entries()));
-  console.log("API_KEY esperada:", process.env.API_KEY);
-  console.log("API_KEY recibida:", req.headers.get("x-api-key"));
   const auth = req.headers.get("x-api-key") ?? req.nextUrl.searchParams.get("api_key");
   if (!auth || auth !== API_KEY) {
     return NextResponse.json({ error: "No autorizado" }, { status: 401 });
@@ -97,10 +94,6 @@ export async function POST(req: NextRequest) {
   let categoriaFinal: string | null = categoriaId || null;
 
   if (!categoriaFinal) {
-      await enviarPushATodos({
-    title: "Movimiento sin categoría",
-    body: `${descripcionLimpia} — $${monto.toLocaleString("es-CL")}`,
-  });
     const categorias = await prisma.categoria.findMany({ where: { tipo: tipoFinal } });
     const merchantLower = merchant.toLowerCase();
     const match = categorias.find(c =>
@@ -120,6 +113,14 @@ export async function POST(req: NextRequest) {
       fecha,
     },
   });
+
+  // Push solo si, después de intentar auto-categorizar, sigue sin categoría
+  if (!categoriaFinal) {
+    await enviarPushATodos({
+      title: "Movimiento sin categoría",
+      body: `${descripcionLimpia} — $${monto.toLocaleString("es-CL")}`,
+    });
+  }
 
   return NextResponse.json({
     ok: true,
