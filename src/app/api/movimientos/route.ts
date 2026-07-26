@@ -2,6 +2,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { TipoMovimiento } from "@prisma/client";
+import { enviarPushATodos } from "@/lib/push";
 
 const API_KEY = process.env.API_KEY; // mismo env var que usas en /api/cuentas
 
@@ -96,6 +97,10 @@ export async function POST(req: NextRequest) {
   let categoriaFinal: string | null = categoriaId || null;
 
   if (!categoriaFinal) {
+      await enviarPushATodos({
+    title: "Movimiento sin categoría",
+    body: `${descripcionLimpia} — $${monto.toLocaleString("es-CL")}`,
+  });
     const categorias = await prisma.categoria.findMany({ where: { tipo: tipoFinal } });
     const merchantLower = merchant.toLowerCase();
     const match = categorias.find(c =>
