@@ -90,7 +90,7 @@ useEffect(() => {
 
       console.log("5️⃣ Suscripción creada:", subscription);
 
-      const response = await fetch("/api/push/suscribir", {
+      const response = await fetch("/api/suscription", {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
