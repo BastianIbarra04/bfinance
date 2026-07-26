@@ -11,7 +11,7 @@ export default async function Home() {
   const inicioMesAnterior = new Date(ahora.getFullYear(), ahora.getMonth() - 1, 1);
   const finMesAnterior = new Date(ahora.getFullYear(), ahora.getMonth(), 0, 23, 59, 59);
 
-  const [cuentas, movimientosMes, movimientosMesAnterior, ultimosMovimientos, todosMovimientos] = await Promise.all([
+  const [cuentas, movimientosMes, movimientosMesAnterior, ultimosMovimientos, todosMovimientos, pendientesCount] = await Promise.all([
     prisma.cuenta.findMany(),
     prisma.movimiento.findMany({
       where: { fecha: { gte: inicioMes, lte: finMes } },
@@ -25,7 +25,8 @@ export default async function Home() {
       take: 3,
       include: { categoria: true },
     }),
-    prisma.movimiento.findMany(), // ← agregar
+    prisma.movimiento.findMany(),
+    prisma.movimiento.count({ where: { categoriaId: null } }),
   ]);
 
 
@@ -73,6 +74,21 @@ export default async function Home() {
           <Saludo />
         </div>
       </div>
+
+      {/* Alerta de pendientes por categorizar */}
+      {pendientesCount > 0 && (
+        <Link
+          href="/movimientos?categoria=null"
+          className="flex items-center justify-between bg-amber-50 border border-amber-200 rounded-xl px-4 py-3"
+        >
+          <p className="text-sm text-amber-800">
+            {pendientesCount === 1
+              ? "1 movimiento sin categoría"
+              : `${pendientesCount} movimientos sin categoría`}
+          </p>
+          <span className="text-xs text-amber-600 font-medium">Revisar →</span>
+        </Link>
+      )}
 
       {/* Saldo total */}
       <div className="bg-white border border-gray-100 rounded-2xl p-4">
