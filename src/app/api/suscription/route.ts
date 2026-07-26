@@ -5,41 +5,25 @@ export async function POST(req: NextRequest) {
   try {
     const sub = await req.json();
 
-    console.log("📩 BODY:", JSON.stringify(sub, null, 2));
+    console.log("📩 Endpoint:", sub.endpoint);
 
-    const resultado = await prisma.pushSubscription.upsert({
-      where: {
-        endpoint: sub.endpoint,
-      },
-      update: {
-        p256dh: sub.keys.p256dh,
-        auth: sub.keys.auth,
-      },
-      create: {
+    const resultado = await prisma.pushSubscription.create({
+      data: {
         endpoint: sub.endpoint,
         p256dh: sub.keys.p256dh,
         auth: sub.keys.auth,
       },
     });
 
-    console.log("✅ Resultado:", resultado);
+    console.log("✅ Guardado:", resultado);
 
-    const todas = await prisma.pushSubscription.findMany();
-
-    console.log("📊 Total en BD:", todas.length);
-
-    return NextResponse.json({
-      ok: true,
-      total: todas.length,
-      resultado,
-    });
-  } catch (e) {
-    console.error("❌ ERROR:", e);
+    return NextResponse.json(resultado);
+  } catch (error) {
+    console.error("❌ ERROR:", error);
 
     return NextResponse.json(
       {
-        ok: false,
-        error: String(e),
+        error: String(error),
       },
       {
         status: 500,
