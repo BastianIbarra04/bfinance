@@ -23,6 +23,7 @@ model Categoria {
   id            String          @id @default(uuid())
   nombre        String
   tipo          TipoMovimiento?
+  palabrasClave String[] @default([]) // ej: ["uber", "uber eats", "didi"]
   limiteMensual Float?
   movimientos   Movimiento[]
 }
