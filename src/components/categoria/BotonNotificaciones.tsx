@@ -8,23 +8,34 @@ export default function BotonNotificaciones() {
   const [soportado, setSoportado] = useState(true);
   const [cargando, setCargando] = useState(false);
 
-  useEffect(() => {
-    if (!("serviceWorker" in navigator) || !("PushManager" in window)) {
-      setSoportado(false);
-      return;
+useEffect(() => {
+  if (!("serviceWorker" in navigator) || !("PushManager" in window)) {
+    setSoportado(false);
+    return;
+  }
+
+  async function init() {
+    try {
+      console.log("🔄 Registrando Service Worker...");
+
+      const registration = await navigator.serviceWorker.register("/sw.js");
+
+      console.log("✅ Service Worker registrado", registration);
+
+      await navigator.serviceWorker.ready;
+
+      console.log("✅ Service Worker listo");
+
+      const sub = await registration.pushManager.getSubscription();
+
+      setSuscrito(!!sub);
+    } catch (error) {
+      console.error("❌ Error registrando Service Worker:", error);
     }
+  }
 
-    navigator.serviceWorker.ready
-      .then(async (registration) => {
-        console.log("✅ Service Worker listo");
-
-        const sub = await registration.pushManager.getSubscription();
-        setSuscrito(!!sub);
-      })
-      .catch((err) => {
-        console.error("Error esperando Service Worker:", err);
-      });
-  }, []);
+  init();
+}, []);
 
   function urlBase64ToUint8Array(base64String: string): Uint8Array {
     const padding = "=".repeat((4 - (base64String.length % 4)) % 4);
