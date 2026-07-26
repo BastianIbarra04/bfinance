@@ -92,6 +92,7 @@ export async function POST(req: NextRequest) {
   const descripcionLimpia = limpiarNombreComercio(merchant);
 
   let categoriaFinal: string | null = categoriaId || null;
+  let nombreCategoria: string | null = null;
 
   if (!categoriaFinal) {
     const categorias = await prisma.categoria.findMany({ where: { tipo: tipoFinal } });
@@ -100,6 +101,10 @@ export async function POST(req: NextRequest) {
       c.palabrasClave.some(kw => merchantLower.includes(kw.toLowerCase()))
     );
     categoriaFinal = match?.id ?? null;
+    nombreCategoria = match?.nombre ?? null;
+  } else {
+    const categoria = await prisma.categoria.findUnique({ where: { id: categoriaFinal } });
+    nombreCategoria = categoria?.nombre ?? null;
   }
 
   const movimiento = await prisma.movimiento.create({
@@ -114,13 +119,18 @@ export async function POST(req: NextRequest) {
     },
   });
 
-  // Push solo si, después de intentar auto-categorizar, sigue sin categoría
-  if (!categoriaFinal) {
-    await enviarPushATodos({
-      title: "Movimiento sin categoría",
-      body: `${descripcionLimpia} — $${monto.toLocaleString("es-CL")}`,
-    });
-  }
+  const montoFmt = monto.toLocaleString("es-CL");
+  await enviarPushATodos(
+    categoriaFinal
+      ? {
+          title: `${tipoFinal === "GASTO" ? "Gasto" : "Ingreso"} registrado — ${nombreCategoria}`,
+          body: `${descripcionLimpia} — $${montoFmt}`,
+        }
+      : {
+          title: "Movimiento sin categoría",
+          body: `${descripcionLimpia} — $${montoFmt}`,
+        }
+  );
 
   return NextResponse.json({
     ok: true,
