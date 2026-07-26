@@ -3,28 +3,54 @@ import { prisma } from "@/lib/prisma";
 import { revalidatePath } from "next/cache";
 import { TipoMovimiento } from "@prisma/client";
 
+async function agregarKeywordSiFalta(categoriaId: string, descripcion: string) {
+  const keyword = descripcion.trim().toLowerCase();
+  if (!keyword) return;
+
+  const categoria = await prisma.categoria.findUnique({
+    where: { id: categoriaId },
+    select: { palabrasClave: true },
+  });
+  if (!categoria) return;
+
+  const yaExiste = categoria.palabrasClave.some(
+    (kw) => keyword.includes(kw.toLowerCase()) || kw.toLowerCase().includes(keyword)
+  );
+  if (yaExiste) return;
+
+  await prisma.categoria.update({
+    where: { id: categoriaId },
+    data: { palabrasClave: { push: keyword } },
+  });
+}
+
 export async function agregarMovimiento(fd: FormData) {
   const descripcion = fd.get("descripcion") as string;
   const monto = parseFloat(fd.get("monto") as string);
-  const tipo = fd.get("tipo") as TipoMovimiento;
-  const categoriaId = fd.get("categoriaId") as string | null;
+
+  const tipoRaw = fd.get("tipo") as string;
+  if (tipoRaw !== "INGRESO" && tipoRaw !== "GASTO") {
+    throw new Error("Tipo de movimiento inválido");
+  }
+  const tipo: TipoMovimiento = tipoRaw;
+
+  const categoriaIdRaw = fd.get("categoriaId") as string | null;
+  const categoriaId = categoriaIdRaw && categoriaIdRaw.trim() !== "" ? categoriaIdRaw : null;
+
   const fechaStr = fd.get("fecha") as string;
-  const fecha = fechaStr ? new Date(fechaStr + "T12:00:00") : new Date(); // ← T12:00:00 evita el problema de timezone
+  const fecha = fechaStr ? new Date(fechaStr + "T12:00:00") : new Date();
 
   const cuenta = await prisma.cuenta.findFirst();
   if (!cuenta) throw new Error("No hay cuentas creadas");
 
   await prisma.movimiento.create({
-    data: {
-      descripcion,
-      monto,
-      tipo,
-      categoriaId,
-      estado: "PAGADO",
-      cuentaId: cuenta.id,
-      fecha,
-    },
+    data: { descripcion, monto, tipo, categoriaId, estado: "PAGADO", cuentaId: cuenta.id, fecha },
   });
+
+  // Movimiento creado manualmente ya con categoría: igual sirve reforzar el aprendizaje
+  if (categoriaId) {
+    await agregarKeywordSiFalta(categoriaId, descripcion);
+  }
 
   revalidatePath("/movimientos");
   revalidatePath("/");
@@ -44,6 +70,11 @@ export async function eliminarMovimiento(id: string) {
 }
 
 export async function editarMovimiento(id: string, fd: FormData) {
+  const anterior = await prisma.movimiento.findUnique({
+    where: { id },
+    select: { categoriaId: true },
+  });
+
   const descripcion = fd.get("descripcion") as string;
   const monto = parseFloat(fd.get("monto") as string);
 
@@ -63,6 +94,11 @@ export async function editarMovimiento(id: string, fd: FormData) {
     where: { id },
     data: { descripcion, monto, tipo, categoriaId, fecha },
   });
+
+  // Solo aprende si pasó de "sin categoría" a "categorizado" — evita ruido en ediciones normales
+  if (categoriaId && !anterior?.categoriaId) {
+    await agregarKeywordSiFalta(categoriaId, descripcion);
+  }
 
   revalidatePath("/movimientos");
   revalidatePath("/");
