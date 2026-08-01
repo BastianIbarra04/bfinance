@@ -2,7 +2,7 @@ import { prisma } from "@/lib/prisma";
 import Link from "next/link";
 import Saludo from "@/components/Saludo";
 import GraficoGastos from "@/components/GraficoGastos";
-
+import { getIconoCategoria } from "@/lib/categoria-icons";
 
 export default async function Home() {
   const ahora = new Date();
@@ -11,8 +11,9 @@ export default async function Home() {
   const inicioMesAnterior = new Date(ahora.getFullYear(), ahora.getMonth() - 1, 1);
   const finMesAnterior = new Date(ahora.getFullYear(), ahora.getMonth(), 0, 23, 59, 59);
 
-  const [cuentas, movimientosMes, movimientosMesAnterior, ultimosMovimientos, todosMovimientos, pendientesCount] = await Promise.all([
+  const [cuentas, categorias, movimientosMes, movimientosMesAnterior, ultimosMovimientos, todosMovimientos, pendientesCount] = await Promise.all([
     prisma.cuenta.findMany(),
+    prisma.categoria.findMany({ where: { limiteMensual: { not: null } } }),
     prisma.movimiento.findMany({
       where: { fecha: { gte: inicioMes, lte: finMes } },
       include: { categoria: true },
@@ -28,7 +29,6 @@ export default async function Home() {
     prisma.movimiento.findMany(),
     prisma.movimiento.count({ where: { categoriaId: null } }),
   ]);
-
 
   const saldoTotal = cuentas.reduce((acc, c) => {
     const movsCuenta = todosMovimientos.filter(m => m.cuentaId === c.id);
@@ -47,6 +47,29 @@ export default async function Home() {
   const diffIngresos = ingresosMesAnterior > 0
     ? Math.round(((ingresosMes - ingresosMesAnterior) / ingresosMesAnterior) * 100)
     : 0;
+
+  // Proyección de fin de mes según ritmo de gasto actual
+  const diaActual = ahora.getDate();
+  const diasEnMes = finMes.getDate();
+  const proyeccionGastos = diaActual > 0 ? Math.round((gastosMes / diaActual) * diasEnMes) : 0;
+
+  // Presupuesto por categoría: gasto real del mes vs limiteMensual
+  const gastosPorCategoriaId = movimientosMes
+    .filter(m => m.tipo === "GASTO")
+    .reduce((acc, m) => {
+      if (!m.categoriaId) return acc;
+      acc[m.categoriaId] = (acc[m.categoriaId] ?? 0) + m.monto;
+      return acc;
+    }, {} as Record<string, number>);
+
+  const presupuestos = categorias
+    .map(c => ({
+      id: c.id,
+      nombre: c.nombre,
+      limite: c.limiteMensual!,
+      gastado: gastosPorCategoriaId[c.id] ?? 0,
+    }))
+    .sort((a, b) => (b.gastado / b.limite) - (a.gastado / a.limite));
 
   // Agrupar gastos por categoría para el gráfico
   const gastosPorCategoria = movimientosMes
@@ -117,6 +140,19 @@ export default async function Home() {
           )}
         </div>
       </div>
+
+      {/* Proyección de fin de mes */}
+      {diaActual > 3 && gastosMes > 0 && (
+        <div className="bg-white border border-gray-100 rounded-2xl p-4">
+          <p className="text-xs text-gray-500 mb-1">Proyección fin de mes</p>
+          <p className="text-xl font-medium">${fmt(proyeccionGastos)}</p>
+          <p className="text-[11px] text-gray-400 mt-1">
+            Basado en tu ritmo de gasto actual ({diaActual} de {diasEnMes} días)
+          </p>
+        </div>
+      )}
+
+      {/* Presupuestos por categoría */}
 
       {/* Gráfico */}
       {dataGrafico.length > 0 && (
