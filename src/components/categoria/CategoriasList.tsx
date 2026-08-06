@@ -3,12 +3,15 @@ import { useState } from "react";
 import { agregarCategoria, editarCategoria } from "@/app/actions/categorias";
 import { Tag, Wallet, Plus, X } from "lucide-react";
 import CategoriaRow from "./CategoriaRow";
+import IconColorPicker from "./IconColorPicker";
 
 type Categoria = {
   id: string;
   nombre: string;
   limiteMensual: number | null;
   tipo: string | null;
+  icono?: string | null;
+  color?: string | null;
 };
 
 export default function CategoriasList({ categorias }: { categorias: Categoria[] }) {
@@ -140,6 +143,7 @@ export default function CategoriasList({ categorias }: { categorias: Categoria[]
                       <option value="GASTO">Gasto</option>
                     </select>
                 </div>
+                <IconColorPicker />
               </div>
               <button type="submit"
                 className="w-full py-3 bg-gray-900 text-white rounded-xl text-sm font-medium">
@@ -183,11 +187,15 @@ export default function CategoriasList({ categorias }: { categorias: Categoria[]
                 </div>
                 <div>
                     <label className="text-xs font-medium text-gray-500">Tipo</label>
-                    <select name="tipo" className="w-full pl-3 pr-10 py-2.5 border border-gray-200 rounded-xl text-sm">
+                    <select name="tipo" defaultValue={categoriaEditando.tipo ?? "GASTO"} className="w-full pl-3 pr-10 py-2.5 border border-gray-200 rounded-xl text-sm">
                       <option value="INGRESO">Ingreso</option>
                       <option value="GASTO">Gasto</option>
                     </select>
                 </div>
+                <IconColorPicker
+                  iconoInicial={categoriaEditando.icono}
+                  colorInicial={categoriaEditando.color}
+                />
               </div>
               <button type="submit"
                 className="w-full py-3 bg-gray-900 text-white rounded-xl text-sm font-medium">
