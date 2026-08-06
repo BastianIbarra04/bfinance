@@ -25,6 +25,8 @@ model Categoria {
   tipo          TipoMovimiento?
   palabrasClave String[] @default([]) // ej: ["uber", "uber eats", "didi"]
   limiteMensual Float?
+  icono         String?         // key del ícono elegido (ver lib/categoria-icons.tsx)
+  color         String?         // hex color elegido, ej: "#f87171"
   movimientos   Movimiento[]
 }
 

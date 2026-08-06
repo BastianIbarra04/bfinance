@@ -2,6 +2,7 @@
 import { prisma } from "@/lib/prisma";
 import { revalidatePath } from "next/cache";
 import { TipoMovimiento } from "@prisma/client";
+import { verificarPresupuestoYNotificar } from "@/lib/alertas-presupuesto";
 
 async function agregarKeywordSiFalta(categoriaId: string, descripcion: string) {
   const keyword = descripcion.trim().toLowerCase();
@@ -52,13 +53,23 @@ export async function agregarMovimiento(fd: FormData) {
     await agregarKeywordSiFalta(categoriaId, descripcion);
   }
 
+  if (tipo === "GASTO") {
+    await verificarPresupuestoYNotificar(categoriaId, monto, fecha);
+  }
+
   revalidatePath("/movimientos");
   revalidatePath("/");
 }
 
 export async function obtenerCategorias() {
     const cat = await prisma.categoria.findMany();
-    const categorias = cat.map(c => ({ id: c.id, nombre: c.nombre }));
+    const categorias = cat.map(c => ({
+      id: c.id,
+      nombre: c.nombre,
+      tipo: c.tipo,
+      icono: c.icono,
+      color: c.color,
+    }));
     return categorias;
 }
 
@@ -72,7 +83,7 @@ export async function eliminarMovimiento(id: string) {
 export async function editarMovimiento(id: string, fd: FormData) {
   const anterior = await prisma.movimiento.findUnique({
     where: { id },
-    select: { categoriaId: true },
+    select: { categoriaId: true, monto: true },
   });
 
   const descripcion = fd.get("descripcion") as string;
@@ -98,6 +109,16 @@ export async function editarMovimiento(id: string, fd: FormData) {
   // Solo aprende si pasó de "sin categoría" a "categorizado" — evita ruido en ediciones normales
   if (categoriaId && !anterior?.categoriaId) {
     await agregarKeywordSiFalta(categoriaId, descripcion);
+  }
+
+  if (tipo === "GASTO" && categoriaId) {
+    // Si cambió de categoría, todo el monto cuenta como "nuevo" para la categoría actual.
+    // Si es la misma categoría, solo el incremento respecto al monto anterior.
+    const cambioCategoria = categoriaId !== anterior?.categoriaId;
+    const delta = cambioCategoria ? monto : monto - (anterior?.monto ?? 0);
+    if (delta > 0) {
+      await verificarPresupuestoYNotificar(categoriaId, delta, fecha);
+    }
   }
 
   revalidatePath("/movimientos");

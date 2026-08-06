@@ -6,12 +6,18 @@ export async function agregarCategoria(fd: FormData) {
   const nombre = fd.get("nombre") as string;
   const limiteMensual = parseFloat(fd.get("limiteMensual") as string || "0");
   const tipo = fd.get("tipo") as "INGRESO" | "GASTO";
+  const iconoRaw = fd.get("icono") as string | null;
+  const colorRaw = fd.get("color") as string | null;
+  const icono = iconoRaw && iconoRaw.trim() !== "" ? iconoRaw : null;
+  const color = colorRaw && colorRaw.trim() !== "" ? colorRaw : null;
 
   await prisma.categoria.create({
     data: {
       nombre,
-    limiteMensual,
-    tipo,
+      limiteMensual,
+      tipo,
+      icono,
+      color,
     },
   });
 
@@ -24,15 +30,15 @@ export async function editarCategoria(fd: FormData) {
   const nombre = fd.get("nombre") as string;
   const limiteMensual = parseFloat(fd.get("limiteMensual") as string);
   const tipo = fd.get("tipo") as "INGRESO" | "GASTO";
+  const iconoRaw = fd.get("icono") as string | null;
+  const colorRaw = fd.get("color") as string | null;
+  const icono = iconoRaw && iconoRaw.trim() !== "" ? iconoRaw : null;
+  const color = colorRaw && colorRaw.trim() !== "" ? colorRaw : null;
 
-  console.log("editarCategoria →", { id, nombre, limiteMensual, tipo });
-  
   await prisma.categoria.update({
     where: { id },
-    data: { nombre, limiteMensual, tipo },
+    data: { nombre, limiteMensual, tipo, icono, color },
   });
-
-  console.log("Categoría actualizada:", id, nombre, limiteMensual);
 
   revalidatePath("/movimientos");
   revalidatePath("/");

@@ -19,13 +19,14 @@ export default function MovimientoRow({
   categorias,
 }: {
   m: Movimiento;
-  categorias: { id: string; nombre: string }[];
+  categorias: { id: string; nombre: string; tipo?: string | null }[];
 }) {
   const [offsetX, setOffsetX] = useState(0);
   const [confirmando, setConfirmando] = useState(false);
   const [eliminando, setEliminando] = useState(false);
   const [editando, setEditando] = useState(false);
   const [tipoEdit, setTipoEdit] = useState<"INGRESO" | "GASTO">(m.tipo);
+  const categoriasFiltradas = categorias.filter(c => c.tipo === tipoEdit);
 
   const startX = useRef(0);
   const isDragging = useRef(false);
@@ -204,12 +205,13 @@ export default function MovimientoRow({
                 <div>
                   <p className="text-xs text-gray-500 mb-1">Categoría</p>
                   <select
+                    key={tipoEdit}
                     name="categoriaId"
-                    defaultValue={m.categoriaId ?? ""}
+                    defaultValue={categoriasFiltradas.some(c => c.id === m.categoriaId) ? m.categoriaId ?? "" : ""}
                     className="w-full border border-gray-200 rounded-xl px-3 py-2 text-sm bg-white"
                   >
                     <option value="">Sin categoría</option>
-                    {categorias.map((categoria) => (
+                    {categoriasFiltradas.map((categoria) => (
                       <option key={categoria.id} value={categoria.id}>
                         {categoria.nombre}
                       </option>

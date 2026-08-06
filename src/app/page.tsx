@@ -3,6 +3,7 @@ import Link from "next/link";
 import Saludo from "@/components/Saludo";
 import GraficoGastos from "@/components/GraficoGastos";
 import { getIconoCategoria } from "@/lib/categoria-icons";
+import { Bell } from "lucide-react";
 
 export default async function Home() {
   const ahora = new Date();
@@ -13,7 +14,7 @@ export default async function Home() {
 
   const [cuentas, categorias, movimientosMes, movimientosMesAnterior, ultimosMovimientos, todosMovimientos, pendientesCount] = await Promise.all([
     prisma.cuenta.findMany(),
-    prisma.categoria.findMany({ where: { limiteMensual: { not: null } } }),
+    prisma.categoria.findMany({ where: { limiteMensual: { not: null }, tipo: "GASTO" } }),
     prisma.movimiento.findMany({
       where: { fecha: { gte: inicioMes, lte: finMes } },
       include: { categoria: true },
@@ -48,11 +49,6 @@ export default async function Home() {
     ? Math.round(((ingresosMes - ingresosMesAnterior) / ingresosMesAnterior) * 100)
     : 0;
 
-  // Proyección de fin de mes según ritmo de gasto actual
-  const diaActual = ahora.getDate();
-  const diasEnMes = finMes.getDate();
-  const proyeccionGastos = diaActual > 0 ? Math.round((gastosMes / diaActual) * diasEnMes) : 0;
-
   // Presupuesto por categoría: gasto real del mes vs limiteMensual
   const gastosPorCategoriaId = movimientosMes
     .filter(m => m.tipo === "GASTO")
@@ -68,8 +64,11 @@ export default async function Home() {
       nombre: c.nombre,
       limite: c.limiteMensual!,
       gastado: gastosPorCategoriaId[c.id] ?? 0,
+      icono: c.icono,
+      color: c.color,
     }))
-    .sort((a, b) => (b.gastado / b.limite) - (a.gastado / a.limite));
+    .filter(p => p.gastado > 0)
+    .sort((a, b) => b.gastado - a.gastado);
 
   // Agrupar gastos por categoría para el gráfico
   const gastosPorCategoria = movimientosMes
@@ -141,18 +140,44 @@ export default async function Home() {
         </div>
       </div>
 
-      {/* Proyección de fin de mes */}
-      {diaActual > 3 && gastosMes > 0 && (
+      {/* Presupuestos por categoría */}
+      {presupuestos.length > 0 && (
         <div className="bg-white border border-gray-100 rounded-2xl p-4">
-          <p className="text-xs text-gray-500 mb-1">Proyección fin de mes</p>
-          <p className="text-xl font-medium">${fmt(proyeccionGastos)}</p>
-          <p className="text-[11px] text-gray-400 mt-1">
-            Basado en tu ritmo de gasto actual ({diaActual} de {diasEnMes} días)
-          </p>
+          <p className="text-sm font-medium text-gray-700 mb-3">Categorías</p>
+          <div className="flex flex-col gap-4">
+            {presupuestos.map((p) => {
+              const { Icon, color } = getIconoCategoria({ nombre: p.nombre, icono: p.icono, color: p.color });
+              const pct = p.limite > 0 ? Math.min((p.gastado / p.limite) * 100, 100) : 0;
+              const sobrepasado = p.gastado > p.limite;
+              const barColor = sobrepasado ? "#ef4444" : color;
+              return (
+                <div key={p.id} className="flex items-center gap-3">
+                  <div
+                    className="w-9 h-9 rounded-full flex items-center justify-center shrink-0"
+                    style={{ backgroundColor: `${color}1A` }}
+                  >
+                    <Icon className="w-4 h-4" style={{ color }} />
+                  </div>
+                  <div className="flex-1 min-w-0">
+                    <p className="text-[11px] text-gray-500 truncate mb-1">{p.nombre}</p>
+                    <div className="flex items-center gap-2">
+                      <span className="text-xs font-medium text-gray-700 shrink-0">${fmt(p.gastado)}</span>
+                      <div className="flex-1 h-1.5 bg-gray-100 rounded-full overflow-hidden">
+                        <div
+                          className="h-full rounded-full"
+                          style={{ width: `${pct}%`, backgroundColor: barColor }}
+                        />
+                      </div>
+                      <span className="text-xs text-gray-400 shrink-0">${fmt(p.limite)}</span>
+                    </div>
+                  </div>
+                  <Bell className="w-4 h-4 text-gray-300 shrink-0" />
+                </div>
+              );
+            })}
+          </div>
         </div>
       )}
-
-      {/* Presupuestos por categoría */}
 
       {/* Gráfico */}
       {dataGrafico.length > 0 && (

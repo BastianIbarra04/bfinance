@@ -36,6 +36,11 @@ yarn-error.log*
 # vercel
 .vercel
 
+# next-pwa build output (regenerated on each `next build`; public/sw.js stays
+# tracked as the dev-mode fallback since next-pwa is disabled in development)
+/public/workbox-*.js
+/public/worker-*.js
+
 # typescript
 *.tsbuildinfo
 next-env.d.ts

@@ -41,11 +41,12 @@ function agruparPorFecha(movimientos: Movimiento[]) {
 export default function MovimientosList({ movimientos, mesActual, categorias }: {
   movimientos: Movimiento[];
   mesActual: number;
-  categorias: { id: string; nombre: string }[];
+  categorias: { id: string; nombre: string; tipo?: string | null }[];
 }) {
   const router = useRouter();
   const [open, setOpen] = useState(false);
   const [tipo, setTipo] = useState<"INGRESO" | "GASTO">("GASTO");
+  const categoriasFiltradas = categorias.filter(c => c.tipo === tipo);
   const [q, setQ] = useState("");
   const [filtroTipo, setFiltroTipo] = useState<"INGRESO" | "GASTO" | "TODOS">("TODOS");
   const [isPending, startTransition] = useTransition();
@@ -217,15 +218,19 @@ export default function MovimientosList({ movimientos, mesActual, categorias }: 
                 
 
                 <select
+                    key={tipo}
                     name="categoriaId"
                     className="w-full border border-gray-200 rounded-xl px-3 py-2 text-sm bg-white"
                     required
+                    defaultValue=""
                 >
                     <option value="" disabled>
-                    Sin categoría
+                    {categoriasFiltradas.length === 0
+                      ? `Sin categorías de ${tipo === "GASTO" ? "gasto" : "ingreso"}`
+                      : "Selecciona una categoría"}
                     </option>
 
-                    {categorias.map((categoria) => (
+                    {categoriasFiltradas.map((categoria) => (
                     <option
                         key={categoria.id}
                         value={categoria.id}

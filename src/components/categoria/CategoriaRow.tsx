@@ -1,13 +1,16 @@
 "use client";
 import { useRef, useState } from "react";
-import { Tag, Pencil, Trash2 } from "lucide-react";
+import { Pencil, Trash2 } from "lucide-react";
 import { eliminarCategoria } from "@/app/actions/categorias";
+import { getIconoCategoria } from "@/lib/categoria-icons";
 
 type Categoria = {
   id: string;
   nombre: string;
   limiteMensual: number | null;
   tipo: string | null;
+  icono?: string | null;
+  color?: string | null;
 };
 
 export default function CategoriaRow({ c, onEditar }: {
@@ -51,6 +54,8 @@ export default function CategoriaRow({ c, onEditar }: {
 
   if (eliminando) return null;
 
+  const { Icon, color } = getIconoCategoria(c);
+
   return (
     <div className="relative z-10 overflow-hidden  shadow-sm">
       {/* Fondo rojo */}
@@ -82,8 +87,11 @@ export default function CategoriaRow({ c, onEditar }: {
           onTouchEnd={onTouchEnd}
         >
         {/* Icono */}
-        <div className="w-11 h-11 rounded-xl bg-gray-100 flex items-center justify-center shrink-0">
-          <Tag className="w-5 h-5 text-gray-700" />
+        <div
+          className="w-11 h-11 rounded-xl flex items-center justify-center shrink-0"
+          style={{ backgroundColor: `${color}1A` }}
+        >
+          <Icon className="w-5 h-5" style={{ color }} />
         </div>
 
         {/* Info */}
