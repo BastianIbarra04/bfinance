@@ -24,3 +24,12 @@ main {
 main::-webkit-scrollbar {
   display: none; /* Chrome/Safari */
 }
+/* Evita el zoom automático de iOS/Safari al enfocar inputs, selects y textareas
+   en pantallas móviles (ocurre cuando el font-size del campo es menor a 16px). */
+@media (max-width: 767px) {
+  input,
+  select,
+  textarea {
+    font-size: 16px !important;
+  }
+}
