@@ -92,6 +92,21 @@ model PushSubscription {
   createdAt DateTime @default(now())
 }
 
+// Historial de notificaciones (presupuesto, resúmenes, movimientos). Se crea
+// un registro cada vez que se envía un push, para poder revisarlas después
+// aunque ya se hayan descartado del sistema — el push en sí no queda guardado
+// en ningún lado una vez que el usuario lo cierra.
+model Notificacion {
+  id        String           @id @default(uuid())
+  tipo      TipoNotificacion
+  titulo    String
+  cuerpo    String
+  leida     Boolean          @default(false)
+  createdAt DateTime         @default(now())
+
+  @@index([createdAt])
+}
+
 enum TipoDeuda {
   PERSONA    // Deuda con alguien
   CUOTAS     // Compra en cuotas (tienda/online)
@@ -114,4 +129,12 @@ enum TipoCuenta {
   CREDITO
   PREPAGO
   EFECTIVO
+}
+
+enum TipoNotificacion {
+  PRESUPUESTO_CERCA
+  PRESUPUESTO_SUPERADO
+  RESUMEN_SEMANAL
+  RESUMEN_CICLO
+  MOVIMIENTO
 }

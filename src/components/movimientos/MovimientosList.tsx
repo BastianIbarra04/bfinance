@@ -5,14 +5,13 @@ import { agregarMovimiento } from "@/app/actions/movimientos";
 import {
   Search,
   Plus,
-  Calendar,
   Wallet,
   LoaderCircle,
+  RefreshCw,
+  Tag,
 } from "lucide-react";
 
 import MovimientoRow from "./MovimientoRow";
-
-const MESES = ["Ene","Feb","Mar","Abr","May","Jun","Jul","Ago","Sep","Oct","Nov","Dic"];
 
 type Movimiento = {
   id: string;
@@ -23,6 +22,10 @@ type Movimiento = {
   createdAt: Date; // ← agregar
   categoria: { nombre: string } | null;
 };
+
+function esSueldo(nombreCategoria: string) {
+  return nombreCategoria.toLowerCase().includes("sueldo");
+}
 
 function agruparPorFecha(movimientos: Movimiento[]) {
   const hoy = new Date().toDateString();
@@ -38,30 +41,56 @@ function agruparPorFecha(movimientos: Movimiento[]) {
   return grupos;
 }
 
-export default function MovimientosList({ movimientos, mesActual, categorias }: {
+export default function MovimientosList({ movimientos, categorias, ciclos, cicloActual, sinCiclos, categoriaActual }: {
   movimientos: Movimiento[];
-  mesActual: number;
   categorias: { id: string; nombre: string; tipo?: string | null }[];
+  ciclos: { id: string; nombre: string; fechaFin: Date | null }[];
+  cicloActual: string;
+  sinCiclos: boolean;
+  categoriaActual: string;
 }) {
   const router = useRouter();
   const [open, setOpen] = useState(false);
   const [tipo, setTipo] = useState<"INGRESO" | "GASTO">("GASTO");
+  const [categoriaId, setCategoriaId] = useState("");
+  const [inicioCiclo, setInicioCiclo] = useState(false);
   const categoriasFiltradas = categorias.filter(c => c.tipo === tipo);
   const [q, setQ] = useState("");
   const [filtroTipo, setFiltroTipo] = useState<"INGRESO" | "GASTO" | "TODOS">("TODOS");
+  const [filtroCategoria, setFiltroCategoria] = useState(categoriaActual);
   const [isPending, startTransition] = useTransition();
 
   const grupos = agruparPorFecha(movimientos);
-  const fmt = (n: number) => n.toLocaleString("es-CL");
+  const gastosCategorias = categorias.filter(c => c.tipo === "GASTO");
+  const ingresosCategorias = categorias.filter(c => c.tipo === "INGRESO");
 
-  function filtrarMes(mes: number) {
-    router.push(`/movimientos?mes=${mes}&tipo=${filtroTipo}&q=${q}`);
+  function construirUrl(overrides: { tipo?: string; q?: string; ciclo?: string; categoria?: string }) {
+    const p = new URLSearchParams({
+      tipo: overrides.tipo ?? filtroTipo,
+      q: overrides.q ?? q,
+      ciclo: overrides.ciclo ?? cicloActual,
+      categoria: overrides.categoria ?? filtroCategoria,
+    });
+    return `/movimientos?${p.toString()}`;
   }
 
   function filtrarTipo(t: string) {
     setFiltroTipo(t as "INGRESO" | "GASTO" | "TODOS");
     startTransition(() => {
-      router.push(`/movimientos?mes=${mesActual}&tipo=${t}&q=${q}`);
+      router.push(construirUrl({ tipo: t }));
+    });
+  }
+
+  function filtrarCiclo(cicloId: string) {
+    startTransition(() => {
+      router.push(construirUrl({ ciclo: cicloId }));
+    });
+  }
+
+  function filtrarCategoria(categoriaId: string) {
+    setFiltroCategoria(categoriaId);
+    startTransition(() => {
+      router.push(construirUrl({ categoria: categoriaId }));
     });
   }
 
@@ -94,8 +123,9 @@ export default function MovimientosList({ movimientos, mesActual, categorias }: 
             placeholder="Buscar movimientos..."
             value={q}
             onChange={(e) => {
-              setQ(e.target.value);
-              router.push(`/movimientos?mes=${mesActual}&tipo=${filtroTipo}&q=${e.target.value}`);
+              const val = e.target.value;
+              setQ(val);
+              router.push(construirUrl({ q: val }));
             }}
             className="flex-1 text-sm outline-none bg-transparent"
         />
@@ -122,20 +152,56 @@ export default function MovimientosList({ movimientos, mesActual, categorias }: 
         ))}
         </div>
 
-        <div className="relative">
-        <Calendar className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400" />
+      {/* Ciclo financiero — siempre agrupa por ciclo, sin toggle de mes */}
+        {sinCiclos ? (
+          <p className="text-xs text-gray-400 px-1">
+            Mostrando el mes actual — todavía no tienes ciclos creados.
+          </p>
+        ) : (
+          <div className="relative">
+            <RefreshCw className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400" />
 
-        <select
-            value={mesActual}
-            onChange={(e) => filtrarMes(Number(e.target.value))}
-            className="w-full bg-white border border-gray-100 rounded-2xl pl-10 pr-4 py-3 text-sm shadow-sm appearance-none"
-        >
-            {MESES.map((m, i) => (
-            <option key={i} value={i}>
-                {m}
-            </option>
-            ))}
-        </select>
+            <select
+                value={cicloActual}
+                onChange={(e) => filtrarCiclo(e.target.value)}
+                className="w-full bg-white border border-gray-100 rounded-2xl pl-10 pr-4 py-3 text-sm shadow-sm appearance-none"
+            >
+                <option value="">Todos los ciclos</option>
+                {ciclos.map((c) => (
+                <option key={c.id} value={c.id}>
+                    {c.nombre}
+                </option>
+                ))}
+            </select>
+          </div>
+        )}
+
+      {/* Filtro por categoría */}
+        <div className="relative">
+          <Tag className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400" />
+
+          <select
+              value={filtroCategoria}
+              onChange={(e) => filtrarCategoria(e.target.value)}
+              className="w-full bg-white border border-gray-100 rounded-2xl pl-10 pr-4 py-3 text-sm shadow-sm appearance-none"
+          >
+              <option value="">Todas las categorías</option>
+              <option value="null">Sin categoría</option>
+              {gastosCategorias.length > 0 && (
+                <optgroup label="Gastos">
+                  {gastosCategorias.map((c) => (
+                    <option key={c.id} value={c.id}>{c.nombre}</option>
+                  ))}
+                </optgroup>
+              )}
+              {ingresosCategorias.length > 0 && (
+                <optgroup label="Ingresos">
+                  {ingresosCategorias.map((c) => (
+                    <option key={c.id} value={c.id}>{c.nombre}</option>
+                  ))}
+                </optgroup>
+              )}
+          </select>
         </div>
 
       {/* Lista */}
@@ -179,10 +245,19 @@ export default function MovimientosList({ movimientos, mesActual, categorias }: 
               <p className="font-medium">Nuevo movimiento</p>
               <button type="button" onClick={() => setOpen(false)}>✕</button>
             </div>
-            <form action={async (fd) => { await agregarMovimiento(fd); setOpen(false); }}>
+            <form action={async (fd) => {
+              await agregarMovimiento(fd);
+              setOpen(false);
+              setCategoriaId("");
+              setInicioCiclo(false);
+            }}>
               <div className="flex gap-2 mb-4">
                 {(["GASTO", "INGRESO"] as const).map((t) => (
-                  <button key={t} type="button" onClick={() => setTipo(t)}
+                  <button key={t} type="button" onClick={() => {
+                    setTipo(t);
+                    setCategoriaId("");
+                    setInicioCiclo(false);
+                  }}
                     className={`flex-1 py-2 rounded-xl text-xs border transition-all
                       ${tipo === t ? "bg-gray-100 border-gray-400 font-medium" : "border-gray-200 text-gray-500"}`}>
                     {t === "GASTO" ? "Gasto" : "Ingreso"}
@@ -222,7 +297,13 @@ export default function MovimientosList({ movimientos, mesActual, categorias }: 
                     name="categoriaId"
                     className="w-full border border-gray-200 rounded-xl px-3 py-2 text-sm bg-white"
                     required
-                    defaultValue=""
+                    value={categoriaId}
+                    onChange={(e) => {
+                      const val = e.target.value;
+                      setCategoriaId(val);
+                      const categoria = categoriasFiltradas.find(c => c.id === val);
+                      setInicioCiclo(!!categoria && esSueldo(categoria.nombre));
+                    }}
                 >
                     <option value="" disabled>
                     {categoriasFiltradas.length === 0
@@ -240,6 +321,18 @@ export default function MovimientosList({ movimientos, mesActual, categorias }: 
                     ))}
                 </select>
                 </div>
+
+                <label className="flex items-center gap-2.5 bg-gray-50 border border-gray-200 rounded-xl px-3 py-2.5 cursor-pointer">
+                  <input
+                    type="checkbox"
+                    name="inicioCiclo"
+                    checked={inicioCiclo}
+                    onChange={(e) => setInicioCiclo(e.target.checked)}
+                    className="w-4 h-4 accent-gray-900"
+                  />
+                  <RefreshCw className="w-4 h-4 text-gray-400 shrink-0" />
+                  <span className="text-xs text-gray-600">Marcar como inicio de nuevo ciclo</span>
+                </label>
 
               </div>
               <button type="submit"

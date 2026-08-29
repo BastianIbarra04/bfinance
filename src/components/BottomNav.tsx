@@ -3,7 +3,7 @@
 import { usePathname, useRouter } from "next/navigation";
 import { Home, BarChart2, WalletCards, CreditCard, Settings2 } from "lucide-react";
 import { useTransition, useState } from "react";
-import { motion, AnimatePresence } from "framer-motion";
+import { motion } from "framer-motion";
 
 const navItems = [
   { href: "/",              icon: Home },
@@ -42,7 +42,7 @@ export default function BottomNav() {
             onClick={() => navegar(href)}
             whileTap={{ scale: 0.88 }}
             className={`relative flex flex-col items-center gap-1 px-4 py-2 rounded-[22px]
-              text-[11px] min-w-[60px]
+              text-[11px] min-w-15
               ${isActive ? "text-gray-900" : "text-gray-500"}`}
           >
             {isActive && (

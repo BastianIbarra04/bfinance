@@ -37,17 +37,15 @@ export async function generarResumenSemanal(ahora: Date) {
 }
 
 /**
- * Resumen del mes que acaba de terminar. Pensado para correr el día 1 de cada mes.
- * Devuelve null si no hubo movimientos ese mes.
+ * Resumen de un ciclo financiero que se acaba de cerrar (ver
+ * obtenerCicloRecienCerrado en lib/ciclos.ts). Reemplaza al resumen mensual
+ * calendario: como el fin de un ciclo puede caer cualquier día, este resumen
+ * se dispara cuando el ciclo realmente cierra, no el día 1 del mes.
+ * Devuelve null si no hubo movimientos en ese ciclo.
  */
-export async function generarResumenMensual(ahora: Date) {
-  const inicioMesAnterior = new Date(ahora.getFullYear(), ahora.getMonth() - 1, 1);
-  const finMesAnterior = new Date(ahora.getFullYear(), ahora.getMonth(), 0, 23, 59, 59);
-
+export async function generarResumenCiclo(ciclo: { id: string; nombre: string }) {
   const [movimientos, categoriasConLimite] = await Promise.all([
-    prisma.movimiento.findMany({
-      where: { fecha: { gte: inicioMesAnterior, lte: finMesAnterior } },
-    }),
+    prisma.movimiento.findMany({ where: { cicloId: ciclo.id } }),
     prisma.categoria.findMany({ where: { limiteMensual: { not: null }, tipo: "GASTO" } }),
   ]);
 
@@ -66,12 +64,10 @@ export async function generarResumenMensual(ahora: Date) {
     c => (gastadoPorCategoria[c.id] ?? 0) > c.limiteMensual!
   ).length;
 
-  const mesNombre = inicioMesAnterior.toLocaleDateString("es-CL", { month: "long" });
-
-  let body = `Gastaste $${fmt(gastos)}${ingresos > 0 ? ` e ingresaste $${fmt(ingresos)}` : ""} en ${mesNombre}.`;
+  let body = `Gastaste $${fmt(gastos)}${ingresos > 0 ? ` e ingresaste $${fmt(ingresos)}` : ""} en ${ciclo.nombre}.`;
   if (pasados > 0) {
     body += ` Te pasaste del presupuesto en ${pasados} ${pasados === 1 ? "categoría" : "categorías"}.`;
   }
 
-  return { title: `Resumen de ${mesNombre}`, body };
+  return { title: `Resumen de ${ciclo.nombre}`, body };
 }

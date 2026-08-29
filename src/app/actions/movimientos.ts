@@ -3,6 +3,7 @@ import { prisma } from "@/lib/prisma";
 import { revalidatePath } from "next/cache";
 import { TipoMovimiento } from "@prisma/client";
 import { verificarPresupuestoYNotificar } from "@/lib/alertas-presupuesto";
+import { determinarCiclo, marcarInicioCiclo } from "@/lib/ciclos";
 
 async function agregarKeywordSiFalta(categoriaId: string, descripcion: string) {
   const keyword = descripcion.trim().toLowerCase();
@@ -44,8 +45,13 @@ export async function agregarMovimiento(fd: FormData) {
   const cuenta = await prisma.cuenta.findFirst();
   if (!cuenta) throw new Error("No hay cuentas creadas");
 
+  const marcarNuevoCiclo = fd.get("inicioCiclo") === "on";
+  const cicloId = marcarNuevoCiclo
+    ? await marcarInicioCiclo(fecha)
+    : await determinarCiclo(fecha);
+
   await prisma.movimiento.create({
-    data: { descripcion, monto, tipo, categoriaId, estado: "PAGADO", cuentaId: cuenta.id, fecha },
+    data: { descripcion, monto, tipo, categoriaId, estado: "PAGADO", cuentaId: cuenta.id, fecha, cicloId },
   });
 
   // Movimiento creado manualmente ya con categoría: igual sirve reforzar el aprendizaje
@@ -54,7 +60,7 @@ export async function agregarMovimiento(fd: FormData) {
   }
 
   if (tipo === "GASTO") {
-    await verificarPresupuestoYNotificar(categoriaId, monto, fecha);
+    await verificarPresupuestoYNotificar(categoriaId, monto, fecha, cicloId);
   }
 
   revalidatePath("/movimientos");
@@ -101,9 +107,14 @@ export async function editarMovimiento(id: string, fd: FormData) {
   const fechaStr = fd.get("fecha") as string;
   const fecha = fechaStr ? new Date(fechaStr + "T12:00:00") : new Date();
 
+  const marcarNuevoCiclo = fd.get("inicioCiclo") === "on";
+  const cicloId = marcarNuevoCiclo
+    ? await marcarInicioCiclo(fecha)
+    : await determinarCiclo(fecha);
+
   await prisma.movimiento.update({
     where: { id },
-    data: { descripcion, monto, tipo, categoriaId, fecha },
+    data: { descripcion, monto, tipo, categoriaId, fecha, cicloId },
   });
 
   // Solo aprende si pasó de "sin categoría" a "categorizado" — evita ruido en ediciones normales
@@ -117,7 +128,7 @@ export async function editarMovimiento(id: string, fd: FormData) {
     const cambioCategoria = categoriaId !== anterior?.categoriaId;
     const delta = cambioCategoria ? monto : monto - (anterior?.monto ?? 0);
     if (delta > 0) {
-      await verificarPresupuestoYNotificar(categoriaId, delta, fecha);
+      await verificarPresupuestoYNotificar(categoriaId, delta, fecha, cicloId);
     }
   }
 

@@ -1,15 +1,20 @@
 // lib/alertas-presupuesto.ts
 import { prisma } from "@/lib/prisma";
-import { enviarPushATodos } from "@/lib/push";
+import { notificar } from "@/lib/notificaciones";
 
 const UMBRAL_CERCA = 0.8; // 80% del límite
 
 /**
  * Revisa si el gasto que se acaba de registrar cruzó el 80% o el 100%
- * del límite mensual de su categoría, y si es así envía una notificación
- * push. Es "sin estado": compara el total del mes antes y después de
- * este movimiento, así que solo notifica una vez por umbral por mes
- * (la próxima compra en la misma categoría ya no vuelve a cruzar el umbral).
+ * del límite de su categoría (por ciclo financiero, no por mes calendario),
+ * y si es así envía una notificación push. Es "sin estado": compara el total
+ * del período antes y después de este movimiento, así que solo notifica una
+ * vez por umbral por período (la próxima compra en la misma categoría ya no
+ * vuelve a cruzar el umbral).
+ *
+ * `cicloId` es el ciclo ya asignado al movimiento (ver determinarCiclo). Si
+ * es null — todavía no existe ningún ciclo — cae de vuelta a mes calendario
+ * usando `fecha`, igual que el resto de la app mientras se migra.
  *
  * Se ignoran categorías sin límite, categorías de ingreso, y movimientos
  * sin categoría.
@@ -17,7 +22,8 @@ const UMBRAL_CERCA = 0.8; // 80% del límite
 export async function verificarPresupuestoYNotificar(
   categoriaId: string | null,
   montoNuevo: number,
-  fecha: Date
+  fecha: Date,
+  cicloId: string | null
 ) {
   if (!categoriaId || montoNuevo <= 0) return;
 
@@ -26,15 +32,21 @@ export async function verificarPresupuestoYNotificar(
     return;
   }
 
-  const inicioMes = new Date(fecha.getFullYear(), fecha.getMonth(), 1);
-  const finMes = new Date(fecha.getFullYear(), fecha.getMonth() + 1, 0, 23, 59, 59);
+  const rangoPeriodo = cicloId
+    ? { cicloId }
+    : {
+        fecha: {
+          gte: new Date(fecha.getFullYear(), fecha.getMonth(), 1),
+          lte: new Date(fecha.getFullYear(), fecha.getMonth() + 1, 0, 23, 59, 59),
+        },
+      };
 
   const { _sum } = await prisma.movimiento.aggregate({
     _sum: { monto: true },
     where: {
       categoriaId,
       tipo: "GASTO",
-      fecha: { gte: inicioMes, lte: finMes },
+      ...rangoPeriodo,
     },
   });
 
@@ -45,16 +57,17 @@ export async function verificarPresupuestoYNotificar(
   const pctAntes = totalAntes / limite;
   const pctActual = totalActual / limite;
   const fmt = (n: number) => Math.round(n).toLocaleString("es-CL");
+  const etiquetaPeriodo = cicloId ? "este ciclo" : "este mes";
 
   if (pctAntes < 1 && pctActual >= 1) {
-    await enviarPushATodos({
+    await notificar("PRESUPUESTO_SUPERADO", {
       title: `Te pasaste del presupuesto de ${categoria.nombre}`,
-      body: `Llevas $${fmt(totalActual)} de $${fmt(limite)} este mes.`,
+      body: `Llevas $${fmt(totalActual)} de $${fmt(limite)} en ${etiquetaPeriodo}.`,
     });
   } else if (pctAntes < UMBRAL_CERCA && pctActual >= UMBRAL_CERCA) {
-    await enviarPushATodos({
+    await notificar("PRESUPUESTO_CERCA", {
       title: `Estás cerca del límite en ${categoria.nombre}`,
-      body: `Llevas $${fmt(totalActual)} de $${fmt(limite)} (${Math.round(pctActual * 100)}%).`,
+      body: `Llevas $${fmt(totalActual)} de $${fmt(limite)} (${Math.round(pctActual * 100)}%) en ${etiquetaPeriodo}.`,
     });
   }
 }

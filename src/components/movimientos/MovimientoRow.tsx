@@ -1,7 +1,11 @@
 "use client";
 import { useRef, useState } from "react";
-import { ArrowUpRight, ArrowDownLeft, Receipt, Trash2 } from "lucide-react";
+import { ArrowUpRight, ArrowDownLeft, Receipt, Trash2, RefreshCw } from "lucide-react";
 import { eliminarMovimiento, editarMovimiento } from "@/app/actions/movimientos";
+
+function esSueldo(nombreCategoria: string) {
+  return nombreCategoria.toLowerCase().includes("sueldo");
+}
 
 type Movimiento = {
   id: string;
@@ -26,6 +30,8 @@ export default function MovimientoRow({
   const [eliminando, setEliminando] = useState(false);
   const [editando, setEditando] = useState(false);
   const [tipoEdit, setTipoEdit] = useState<"INGRESO" | "GASTO">(m.tipo);
+  const [categoriaIdEdit, setCategoriaIdEdit] = useState(m.categoriaId ?? "");
+  const [inicioCicloEdit, setInicioCicloEdit] = useState(false);
   const categoriasFiltradas = categorias.filter(c => c.tipo === tipoEdit);
 
   const startX = useRef(0);
@@ -155,6 +161,7 @@ export default function MovimientoRow({
               action={async (fd) => {
                 await editarMovimiento(m.id, fd);
                 setEditando(false);
+                setInicioCicloEdit(false);
               }}
             >
               <div className="flex gap-2 mb-4">
@@ -162,7 +169,11 @@ export default function MovimientoRow({
                   <button
                     key={t}
                     type="button"
-                    onClick={() => setTipoEdit(t)}
+                    onClick={() => {
+                      setTipoEdit(t);
+                      setCategoriaIdEdit("");
+                      setInicioCicloEdit(false);
+                    }}
                     className={`flex-1 py-2 rounded-xl text-xs border transition-all
                       ${tipoEdit === t ? "bg-gray-100 border-gray-400 font-medium" : "border-gray-200 text-gray-500"}`}
                   >
@@ -207,7 +218,13 @@ export default function MovimientoRow({
                   <select
                     key={tipoEdit}
                     name="categoriaId"
-                    defaultValue={categoriasFiltradas.some(c => c.id === m.categoriaId) ? m.categoriaId ?? "" : ""}
+                    value={categoriasFiltradas.some(c => c.id === categoriaIdEdit) ? categoriaIdEdit : ""}
+                    onChange={(e) => {
+                      const val = e.target.value;
+                      setCategoriaIdEdit(val);
+                      const categoria = categoriasFiltradas.find(c => c.id === val);
+                      setInicioCicloEdit(!!categoria && esSueldo(categoria.nombre));
+                    }}
                     className="w-full border border-gray-200 rounded-xl px-3 py-2 text-sm bg-white"
                   >
                     <option value="">Sin categoría</option>
@@ -218,6 +235,18 @@ export default function MovimientoRow({
                     ))}
                   </select>
                 </div>
+
+                <label className="flex items-center gap-2.5 bg-gray-50 border border-gray-200 rounded-xl px-3 py-2.5 cursor-pointer">
+                  <input
+                    type="checkbox"
+                    name="inicioCiclo"
+                    checked={inicioCicloEdit}
+                    onChange={(e) => setInicioCicloEdit(e.target.checked)}
+                    className="w-4 h-4 accent-gray-900"
+                  />
+                  <RefreshCw className="w-4 h-4 text-gray-400 shrink-0" />
+                  <span className="text-xs text-gray-600">Marcar como inicio de nuevo ciclo</span>
+                </label>
               </div>
               <button
                 type="submit"

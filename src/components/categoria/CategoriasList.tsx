@@ -129,7 +129,7 @@ export default function CategoriasList({ categorias }: { categorias: Categoria[]
                   </div>
                 </div>
                 <div>
-                  <label className="text-xs font-medium text-gray-500">Límite mensual</label>
+                  <label className="text-xs font-medium text-gray-500">Límite por ciclo</label>
                   <div className="relative mt-1">
                     <Wallet className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400" />
                     <input name="limiteMensual" type="number" placeholder="0"
@@ -178,7 +178,7 @@ export default function CategoriasList({ categorias }: { categorias: Categoria[]
                   </div>
                 </div>
                 <div>
-                  <label className="text-xs font-medium text-gray-500">Límite mensual</label>
+                  <label className="text-xs font-medium text-gray-500">Límite por ciclo</label>
                   <div className="relative mt-1">
                     <Wallet className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400" />
                     <input name="limiteMensual" type="number" defaultValue={categoriaEditando.limiteMensual ?? 0}

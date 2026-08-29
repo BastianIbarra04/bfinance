@@ -2,8 +2,9 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { TipoMovimiento } from "@prisma/client";
-import { enviarPushATodos } from "@/lib/push";
+import { notificar } from "@/lib/notificaciones";
 import { verificarPresupuestoYNotificar } from "@/lib/alertas-presupuesto";
+import { determinarCiclo } from "@/lib/ciclos";
 
 const API_KEY = process.env.API_KEY; // mismo env var que usas en /api/cuentas
 
@@ -108,6 +109,10 @@ export async function POST(req: NextRequest) {
     nombreCategoria = categoria?.nombre ?? null;
   }
 
+  // No usamos marcarInicioCiclo acá: crear ciclos nuevos queda reservado al
+  // toggle explícito en la app, no a la importación automática de movimientos.
+  const cicloId = await determinarCiclo(fecha);
+
   const movimiento = await prisma.movimiento.create({
     data: {
       descripcion: descripcionLimpia,
@@ -117,15 +122,17 @@ export async function POST(req: NextRequest) {
       categoriaId: categoriaFinal,
       estado: "PAGADO",
       fecha,
+      cicloId,
     },
   });
 
   if (tipoFinal === "GASTO" && categoriaFinal) {
-    await verificarPresupuestoYNotificar(categoriaFinal, monto, fecha);
+    await verificarPresupuestoYNotificar(categoriaFinal, monto, fecha, cicloId);
   }
 
   const montoFmt = monto.toLocaleString("es-CL");
-  await enviarPushATodos(
+  await notificar(
+    "MOVIMIENTO",
     categoriaFinal
       ? {
           title: `${tipoFinal === "GASTO" ? "Gasto" : "Ingreso"} registrado — ${nombreCategoria}`,

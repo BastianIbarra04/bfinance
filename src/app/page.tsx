@@ -3,25 +3,43 @@ import Link from "next/link";
 import Saludo from "@/components/Saludo";
 import GraficoGastos from "@/components/GraficoGastos";
 import { getIconoCategoria } from "@/lib/categoria-icons";
+import { obtenerCiclosRecientes } from "@/lib/ciclos";
+import { contarNoLeidas } from "@/app/actions/notificaciones";
 import { Bell } from "lucide-react";
 
 export default async function Home() {
   const ahora = new Date();
+
+  // Todo el panel se agrupa por ciclo financiero (ver /ciclos), no por mes
+  // calendario. Si todavía no existe ningún ciclo abierto (antes de marcar el
+  // primero), cae de vuelta a mes calendario para que el dashboard no quede
+  // vacío mientras el usuario migra su historial.
+  const { actual: cicloActual, anterior: cicloAnterior } = await obtenerCiclosRecientes();
+  const usaCiclos = !!cicloActual;
+
   const inicioMes = new Date(ahora.getFullYear(), ahora.getMonth(), 1);
   const finMes = new Date(ahora.getFullYear(), ahora.getMonth() + 1, 0, 23, 59, 59);
   const inicioMesAnterior = new Date(ahora.getFullYear(), ahora.getMonth() - 1, 1);
   const finMesAnterior = new Date(ahora.getFullYear(), ahora.getMonth(), 0, 23, 59, 59);
 
-  const [cuentas, categorias, movimientosMes, movimientosMesAnterior, ultimosMovimientos, todosMovimientos, pendientesCount] = await Promise.all([
+  const rangoActual = usaCiclos
+    ? { gte: cicloActual!.fechaInicio, lte: ahora }
+    : { gte: inicioMes, lte: finMes };
+
+  const rangoAnterior = usaCiclos
+    ? (cicloAnterior ? { gte: cicloAnterior.fechaInicio, lte: cicloAnterior.fechaFin! } : null)
+    : { gte: inicioMesAnterior, lte: finMesAnterior };
+
+  const [cuentas, categorias, movimientosPeriodo, movimientosPeriodoAnterior, ultimosMovimientos, todosMovimientos, pendientesCount, notificacionesNoLeidas] = await Promise.all([
     prisma.cuenta.findMany(),
     prisma.categoria.findMany({ where: { limiteMensual: { not: null }, tipo: "GASTO" } }),
     prisma.movimiento.findMany({
-      where: { fecha: { gte: inicioMes, lte: finMes } },
+      where: { fecha: rangoActual },
       include: { categoria: true },
     }),
-    prisma.movimiento.findMany({
-      where: { fecha: { gte: inicioMesAnterior, lte: finMesAnterior } },
-    }),
+    rangoAnterior
+      ? prisma.movimiento.findMany({ where: { fecha: rangoAnterior } })
+      : Promise.resolve([]),
     prisma.movimiento.findMany({
       orderBy: { fecha: "desc" },
       take: 3,
@@ -29,6 +47,7 @@ export default async function Home() {
     }),
     prisma.movimiento.findMany(),
     prisma.movimiento.count({ where: { categoriaId: null } }),
+    contarNoLeidas(),
   ]);
 
   const saldoTotal = cuentas.reduce((acc, c) => {
@@ -37,20 +56,20 @@ export default async function Home() {
     const gastos = movsCuenta.filter(m => m.tipo === "GASTO").reduce((a, m) => a + m.monto, 0);
     return acc + c.saldoInicial + ingresos - gastos;
   }, 0);
-  const ingresosMes = movimientosMes.filter(m => m.tipo === "INGRESO").reduce((acc, m) => acc + m.monto, 0);
-  const gastosMes = movimientosMes.filter(m => m.tipo === "GASTO").reduce((acc, m) => acc + m.monto, 0);
-  const gastosMesAnterior = movimientosMesAnterior.filter(m => m.tipo === "GASTO").reduce((acc, m) => acc + m.monto, 0);
-  const ingresosMesAnterior = movimientosMesAnterior.filter(m => m.tipo === "INGRESO").reduce((acc, m) => acc + m.monto, 0);
+  const ingresosPeriodo = movimientosPeriodo.filter(m => m.tipo === "INGRESO").reduce((acc, m) => acc + m.monto, 0);
+  const gastosPeriodo = movimientosPeriodo.filter(m => m.tipo === "GASTO").reduce((acc, m) => acc + m.monto, 0);
+  const gastosPeriodoAnterior = movimientosPeriodoAnterior.filter(m => m.tipo === "GASTO").reduce((acc, m) => acc + m.monto, 0);
+  const ingresosPeriodoAnterior = movimientosPeriodoAnterior.filter(m => m.tipo === "INGRESO").reduce((acc, m) => acc + m.monto, 0);
 
-  const diffGastos = gastosMesAnterior > 0
-    ? Math.round(((gastosMes - gastosMesAnterior) / gastosMesAnterior) * 100)
+  const diffGastos = gastosPeriodoAnterior > 0
+    ? Math.round(((gastosPeriodo - gastosPeriodoAnterior) / gastosPeriodoAnterior) * 100)
     : 0;
-  const diffIngresos = ingresosMesAnterior > 0
-    ? Math.round(((ingresosMes - ingresosMesAnterior) / ingresosMesAnterior) * 100)
+  const diffIngresos = ingresosPeriodoAnterior > 0
+    ? Math.round(((ingresosPeriodo - ingresosPeriodoAnterior) / ingresosPeriodoAnterior) * 100)
     : 0;
 
-  // Presupuesto por categoría: gasto real del mes vs limiteMensual
-  const gastosPorCategoriaId = movimientosMes
+  // Presupuesto por categoría: gasto real del período (ciclo o mes) vs limiteMensual
+  const gastosPorCategoriaId = movimientosPeriodo
     .filter(m => m.tipo === "GASTO")
     .reduce((acc, m) => {
       if (!m.categoriaId) return acc;
@@ -71,7 +90,7 @@ export default async function Home() {
     .sort((a, b) => b.gastado - a.gastado);
 
   // Agrupar gastos por categoría para el gráfico
-  const gastosPorCategoria = movimientosMes
+  const gastosPorCategoria = movimientosPeriodo
     .filter(m => m.tipo === "GASTO")
     .reduce((acc, m) => {
       const nombre = m.categoria?.nombre ?? "Sin categoría";
@@ -84,8 +103,20 @@ export default async function Home() {
     .sort((a, b) => b.value - a.value);
 
   const fmt = (n: number) => n.toLocaleString("es-CL");
-  const mesNombre = ahora.toLocaleDateString("es-CL", { month: "long" });
-  const mesAnteriorNombre = new Date(ahora.getFullYear(), ahora.getMonth() - 1).toLocaleDateString("es-CL", { month: "long" });
+  const fmtCorto = (d: Date) => new Date(d).toLocaleDateString("es-CL", { day: "numeric", month: "short" });
+  const periodoNombre = usaCiclos
+    ? cicloActual!.nombre
+    : ahora.toLocaleDateString("es-CL", { month: "long" });
+  const periodoAnteriorNombre = usaCiclos
+    ? (cicloAnterior?.nombre ?? "")
+    : new Date(ahora.getFullYear(), ahora.getMonth() - 1).toLocaleDateString("es-CL", { month: "long" });
+
+  // El nombre del período ("Agosto 2026") se ve igual sea ciclo o mes
+  // calendario de respaldo, así que no basta para confirmar cuál se está
+  // usando. Este texto muestra el rango de fechas real para que quede claro.
+  const rangoTexto = usaCiclos
+    ? `Ciclo desde ${fmtCorto(rangoActual.gte)}`
+    : `Mes calendario · ${fmtCorto(rangoActual.gte)} – ${fmtCorto(rangoActual.lte)}`;
 
   return (
     <div className="flex flex-col gap-4 p-4 max-w-sm mx-auto">
@@ -94,7 +125,19 @@ export default async function Home() {
       <div className="flex justify-between items-center">
         <div>
           <Saludo />
+          <p className="text-[11px] text-gray-400 mt-0.5">{rangoTexto}</p>
         </div>
+        <Link
+          href="/notificaciones"
+          className="relative w-10 h-10 rounded-full bg-white border border-gray-100 flex items-center justify-center shadow-sm shrink-0"
+        >
+          <Bell className="w-4 h-4 text-gray-600" />
+          {notificacionesNoLeidas > 0 && (
+            <span className="absolute -top-1 -right-1 min-w-[18px] h-[18px] px-1 rounded-full bg-red-500 text-white text-[10px] font-medium flex items-center justify-center">
+              {notificacionesNoLeidas > 9 ? "9+" : notificacionesNoLeidas}
+            </span>
+          )}
+        </Link>
       </div>
 
       {/* Alerta de pendientes por categorizar */}
@@ -122,19 +165,19 @@ export default async function Home() {
       <div className="grid grid-cols-2 gap-3">
         <div className="bg-green-50 border border-green-100 rounded-xl p-4">
           <p className="text-xs text-green-600 mb-1">↓ Ingresos</p>
-          <p className="text-xl font-medium text-green-900">${fmt(ingresosMes)}</p>
-          {diffIngresos !== 0 && (
+          <p className="text-xl font-medium text-green-900">${fmt(ingresosPeriodo)}</p>
+          {diffIngresos !== 0 && periodoAnteriorNombre && (
             <p className={`text-[11px] mt-1 ${diffIngresos > 0 ? "text-green-600" : "text-red-500"}`}>
-              {diffIngresos > 0 ? "↑" : "↓"} {Math.abs(diffIngresos)}% vs {mesAnteriorNombre}
+              {diffIngresos > 0 ? "↑" : "↓"} {Math.abs(diffIngresos)}% vs {periodoAnteriorNombre}
             </p>
           )}
         </div>
         <div className="bg-red-50 border border-red-100 rounded-xl p-4">
           <p className="text-xs text-red-500 mb-1">↑ Gastos</p>
-          <p className="text-xl font-medium text-red-900">${fmt(gastosMes)}</p>
-          {diffGastos !== 0 && (
+          <p className="text-xl font-medium text-red-900">${fmt(gastosPeriodo)}</p>
+          {diffGastos !== 0 && periodoAnteriorNombre && (
             <p className={`text-[11px] mt-1 ${diffGastos > 0 ? "text-red-500" : "text-green-600"}`}>
-              {diffGastos > 0 ? "↑" : "↓"} {Math.abs(diffGastos)}% vs {mesAnteriorNombre}
+              {diffGastos > 0 ? "↑" : "↓"} {Math.abs(diffGastos)}% vs {periodoAnteriorNombre}
             </p>
           )}
         </div>
@@ -182,7 +225,7 @@ export default async function Home() {
       {/* Gráfico */}
       {dataGrafico.length > 0 && (
         <div className="bg-white border border-gray-100 rounded-2xl p-4">
-          <p className="text-sm font-medium text-gray-700 mb-3">Gastos por categoría — {mesNombre}</p>
+          <p className="text-sm font-medium text-gray-700 mb-3">Gastos por categoría — {periodoNombre}</p>
           <GraficoGastos data={dataGrafico} />
         </div>
       )}
